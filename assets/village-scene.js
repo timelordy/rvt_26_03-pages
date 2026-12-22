@@ -1,7 +1,22 @@
-import * as T from './vendor/three-orbit-0.180.js';
-import {buildVillage} from './village-model.js?v=plots2';
+import * as T from './vendor/three-orbit-0.180.js?v=revit1';
+import {buildVillage} from './village-model.js?v=revit1';
+import {modelStatus} from './model-status.js';
+import {modelAnchors} from './revit-models.js';
 
-export function mountVillage(host, numbers, data, assignments, onSelect, onFailure) {
+export async function loadHouses(assignments, signal) {
+  const loader = new T.GLTFLoader();
+  const ids = [...modelAnchors.keys()].filter(id => assignments.has(id) && modelStatus.has(id));
+  const entries = await Promise.all(ids.map(async id => {
+    const url = new URL('./revit/plot-' + String(id).padStart(2,'0') + '.glb', import.meta.url);
+    const response = await fetch(url, {signal});
+    if (!response.ok) throw new Error('Не удалось загрузить модель участка ' + id);
+    const gltf = await loader.parseAsync(await response.arrayBuffer(), '');
+    return [id, gltf.scene];
+  }));
+  return new Map(entries);
+}
+
+export function mountVillage(host, numbers, data, houses, onSelect, onFailure) {
   const renderer = new T.WebGLRenderer({antialias:true, alpha:true, powerPreference:'low-power'});
   const canvas=renderer.domElement;
   canvas.setAttribute('aria-hidden','true');
@@ -25,7 +40,7 @@ export function mountVillage(host, numbers, data, assignments, onSelect, onFailu
   sun.shadow.bias=-.00035;
   sun.shadow.normalBias=.10;
   scene.add(sun,sun.target);
-  const meshes=buildVillage(scene,data,assignments);
+  const meshes=buildVillage(scene,data,houses);
   const ground=new T.Mesh(new T.PlaneGeometry(2000,2000),new T.ShadowMaterial({opacity:.14}));
   ground.rotation.x=-Math.PI/2;ground.position.set(center.x,-3.78,center.z);
   ground.receiveShadow=true;scene.add(ground);
@@ -34,7 +49,7 @@ export function mountVillage(host, numbers, data, assignments, onSelect, onFailu
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,1700);
   const controls=new T.OrbitControls(camera,canvas);
   controls.minPolarAngle=.12;controls.maxPolarAngle=Math.PI*.405;
-  controls.minZoom=.65;controls.maxZoom=9;
+  controls.minZoom=.65;controls.maxZoom=18;
   controls.enableDamping=false;controls.zoomToCursor=true;controls.screenSpacePanning=false;
   controls.rotateSpeed=.65;controls.panSpeed=.8;
   const homeDirection=new T.Vector3(.29,.98,1.28).normalize();
@@ -99,7 +114,10 @@ export function mountVillage(host, numbers, data, assignments, onSelect, onFailu
     outline.geometry.dispose();outline.geometry=new T.BufferGeometry();
     outline.geometry.setAttribute('position',new T.Float32BufferAttribute(verts,3));
     const [x,y]=p.envelope[0],[x2,y2]=p.envelope[2];
-    if(focus) moveTo(new T.Vector3((x+x2)/2,1.5,D-(y+y2)/2),Math.max(camera.zoom,2.7));
+    if(focus) {
+      const zoom=Math.min((camera.right-camera.left)/(p.width*1.6),(camera.top-camera.bottom)/(p.depth*1.35));
+      moveTo(new T.Vector3((x+x2)/2,3,D-(y+y2)/2),Math.max(1,zoom));
+    }
     redraw();
   }
   const ray=new T.Raycaster(), touches=new Set();

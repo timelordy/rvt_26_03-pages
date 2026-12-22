@@ -1,4 +1,5 @@
 import {modelStatus} from './model-status.js';
+import {modelAnchors} from './revit-models.js';
 
 // React и данные дает основная карта: обе версии открывают одну и ту же карточку.
 export function createVillageMap(React, Plan, data) {
@@ -14,18 +15,21 @@ export function createVillageMap(React, Plan, data) {
     React.useEffect(()=>{
       if(mode!=='3d')return;
       let active=true;
+      const request=new AbortController();
       setLoading(true);
       function fallback(){
         if(!active)return;
         setUnavailable(true);setMode('plan');setExpanded(false);
       }
-      import('./village-scene.js?v=plots2').then(({mountVillage})=>{
+      import('./village-scene.js?v=revit1').then(async ({loadHouses,mountVillage})=>{
         if(!active)return;
-        scene.current=mountVillage(host.current,numbers.current,data,latest.current.assignmentsByPlot,
+        const houses=await loadHouses(latest.current.assignmentsByPlot,request.signal);
+        if(!active)return;
+        scene.current=mountVillage(host.current,numbers.current,data,houses,
           id=>latest.current.onSelect(id),fallback);
         scene.current.select(latest.current.selectedId);setLoading(false);
       }).catch(fallback);
-      return ()=>{active=false;scene.current?.destroy();scene.current=null;};
+      return ()=>{active=false;request.abort();scene.current?.destroy();scene.current=null;};
     },[mode]);
     React.useEffect(()=>{scene.current?.select(props.selectedId);},[props.selectedId]);
     React.useEffect(()=>{
@@ -42,14 +46,15 @@ export function createVillageMap(React, Plan, data) {
         h('button',{key:value,type:'button','aria-pressed':mode===value,disabled:value==='3d'&&unavailable,
           onClick:()=>switchMode(value)},label)));
     if(mode==='plan')return h('div',{className:'vm-plan'},
-      h('div',{className:'vm-plan-tools'},unavailable&&h('span',{role:'status'},'3D недоступен в этом браузере.'),toggle),
+      h('div',{className:'vm-plan-tools'},unavailable&&h('span',{role:'status'},'Не удалось открыть 3D-макет. Дома можно посмотреть на плане.'),toggle),
       h(Plan,props));
     const plot=data.plots.find(p=>p.id===props.selectedId);
     const assigned=props.assignmentsByPlot.get(plot.id);
     const status=assigned && modelStatus.get(plot.id);
-    const caption=status==='accepted'?'Работа принята':status==='received'?'Модель получена':
+    const caption=status==='accepted'?'Работа принята':status==='received'?
+      (modelAnchors.has(plot.id)?'Модель получена':'Модель получена, 3D готовится'):
       assigned?'В журнале пока нет модели':'Участок свободен';
-    const received=[...props.assignmentsByPlot.keys()].filter(id=>modelStatus.has(id)).length;
+    const received=[...props.assignmentsByPlot.keys()].filter(id=>modelStatus.has(id)&&modelAnchors.has(id)).length;
     const button=(text,label,handler,extra={})=>h('button',{type:'button',title:label,'aria-label':label,onClick:handler,...extra},text);
     const keyboard=e=>{
       if(e.target!==e.currentTarget)return;
@@ -85,6 +90,6 @@ export function createVillageMap(React, Plan, data) {
         h('button',{type:'button',className:'primary-action',onClick:()=>{
           setExpanded(false); props.onOpenAssignment();
         }},assigned?.cardId?'Открыть задание':'Открыть участок')),
-      h('p',{id:'vm-help',className:'vm-help'},'На карте '+data.plots.length+' участков. Модели получены по '+received+' из '+props.assignmentsByPlot.size+' закрепленных участков. Открытые стропила означают, что работа еще на проверке.'));
+      h('p',{id:'vm-help',className:'vm-help'},'На карте '+data.plots.length+' участков. Дома показаны по присланным моделям на '+received+' из '+props.assignmentsByPlot.size+' закрепленных участков. Дороги и озеленение схематичные.'));
   };
 }
