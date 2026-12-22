@@ -1,13 +1,13 @@
 import * as T from './vendor/three-orbit-0.180.js?v=revit1';
-import {buildVillage} from './village-model.js?v=revit1';
+import {buildVillage} from './village-model.js?v=yards1';
+import {yards} from './yard-layouts.js';
 import {modelStatus} from './model-status.js';
 import {modelAnchors} from './revit-models.js';
 
-export async function loadHouses(assignments, signal) {
+async function loadGeometry(ids,kind,signal) {
   const loader = new T.GLTFLoader();
-  const ids = [...modelAnchors.keys()].filter(id => assignments.has(id) && modelStatus.has(id));
   const entries = await Promise.all(ids.map(async id => {
-    const url = new URL('./revit/plot-' + String(id).padStart(2,'0') + '.glb', import.meta.url);
+    const url = new URL('./revit/'+kind+'-' + String(id).padStart(2,'0') + '.glb', import.meta.url);
     const response = await fetch(url, {signal});
     if (!response.ok) throw new Error('Не удалось загрузить модель участка ' + id);
     const gltf = await loader.parseAsync(await response.arrayBuffer(), '');
@@ -16,7 +16,14 @@ export async function loadHouses(assignments, signal) {
   return new Map(entries);
 }
 
-export function mountVillage(host, numbers, data, houses, onSelect, onFailure) {
+export function loadHouses(assignments,signal) {
+  return loadGeometry([...modelAnchors.keys()].filter(id=>assignments.has(id)&&modelStatus.has(id)),'plot',signal);
+}
+export function loadYards(assignments,signal) {
+  return loadGeometry([...modelAnchors.keys()].filter(id=>assignments.has(id)&&modelStatus.has(id)&&yards[id]?.geometry),'yard',signal);
+}
+
+export function mountVillage(host, numbers, data, houses, assignments, gardens, onSelect, onFailure) {
   const renderer = new T.WebGLRenderer({antialias:true, alpha:true, powerPreference:'low-power'});
   const canvas=renderer.domElement;
   canvas.setAttribute('aria-hidden','true');
@@ -40,7 +47,7 @@ export function mountVillage(host, numbers, data, houses, onSelect, onFailure) {
   sun.shadow.bias=-.00035;
   sun.shadow.normalBias=.10;
   scene.add(sun,sun.target);
-  const meshes=buildVillage(scene,data,houses);
+  const meshes=buildVillage(scene,data,houses,assignments,gardens);
   const ground=new T.Mesh(new T.PlaneGeometry(2000,2000),new T.ShadowMaterial({opacity:.14}));
   ground.rotation.x=-Math.PI/2;ground.position.set(center.x,-3.78,center.z);
   ground.receiveShadow=true;scene.add(ground);
@@ -58,8 +65,8 @@ export function mountVillage(host, numbers, data, houses, onSelect, onFailure) {
   controls.update();
   const labels=data.plots.map(p=>({
     element:numbers.querySelector('[data-plot-number="'+p.id+'"]'),
-    // Табличка на уличной стороне каждого участка, чуть внутри его контура.
-    anchor:new T.Vector3(p.origin[0]+p.width*.68,.55,D-p.origin[1]-p.inwardSign*4.2)
+    overview:new T.Vector3(p.origin[0]+p.width*.68,.55,D-p.origin[1]-p.inwardSign*4.2),
+    gate:new T.Vector3((p.gate[0][0]+p.gate[1][0])/2,.85,D-p.origin[1]-p.inwardSign*1.1)
   }));
   const projected=new T.Vector3();
   let frame=0,disposed=false;
@@ -68,8 +75,9 @@ export function mountVillage(host, numbers, data, houses, onSelect, onFailure) {
     if(disposed) return;
     renderer.render(scene,camera);
     const width=host.clientWidth,height=host.clientHeight;
-    for(const {element,anchor} of labels){
-      projected.copy(anchor).project(camera);
+    const detail=T.MathUtils.clamp((camera.zoom-1)/.8,0,1);
+    for(const {element,overview,gate} of labels){
+      projected.lerpVectors(overview,gate,detail).project(camera);
       const x=(projected.x+1)*width/2,y=(1-projected.y)*height/2;
       element.hidden=x<8||x>width-8||y<8||y>height-8;
       if(!element.hidden) element.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)';
@@ -103,11 +111,11 @@ export function mountVillage(host, numbers, data, houses, onSelect, onFailure) {
   function select(id,focus=false){
     const p=data.plots.find(plot=>plot.id===id);
     if(!p) return;
-    const points=p.polygon.map(([x,y])=>new T.Vector3(x,1.05,D-y));
+    const points=p.polygon.map(([x,y])=>new T.Vector3(x,.23,D-y));
     const verts=[];
     for(let i=0;i<points.length;i++){
       const a=points[i],b=points[(i+1)%points.length];
-      const side=new T.Vector3(b.z-a.z,0,a.x-b.x).normalize().multiplyScalar(.42);
+      const side=new T.Vector3(b.z-a.z,0,a.x-b.x).normalize().multiplyScalar(.26);
       const q=[a.clone().sub(side),a.clone().add(side),b.clone().add(side),b.clone().sub(side)];
       for(const j of [0,1,2,0,2,3]) verts.push(...q[j].toArray());
     }
