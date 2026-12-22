@@ -1,0 +1,147 @@
+import * as T from './vendor/three-orbit-0.180.js';
+import {buildVillage} from './village-model.js';
+
+export function mountVillage(host, badge, data, assignments, onSelect, onFailure) {
+  const renderer = new T.WebGLRenderer({antialias:true, alpha:true, powerPreference:'low-power'});
+  const canvas=renderer.domElement;
+  canvas.setAttribute('aria-hidden','true');
+  host.prepend(canvas);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=T.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate=false;
+  renderer.shadowMap.needsUpdate=true;
+  const scene=new T.Scene();
+  scene.add(new T.HemisphereLight('#fff8e6','#9a9a82',1.72));
+  const {width:W,height:D}=data.world;
+  const center=new T.Vector3(W/2,1.5,D/2);
+  const sun=new T.DirectionalLight('#fff3dc',2.45);
+  sun.position.copy(center).add(new T.Vector3(-95,170,75));
+  sun.target.position.copy(center);
+  sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);
+  Object.assign(sun.shadow.camera,{left:-210,right:210,top:193,bottom:-193,far:520});
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.bias=-.00035;
+  sun.shadow.normalBias=.10;
+  scene.add(sun,sun.target);
+  const meshes=buildVillage(scene,data,assignments);
+  const ground=new T.Mesh(new T.PlaneGeometry(2000,2000),new T.ShadowMaterial({opacity:.14}));
+  ground.rotation.x=-Math.PI/2;ground.position.set(center.x,-3.78,center.z);
+  ground.receiveShadow=true;scene.add(ground);
+  const outline=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:'#135644',side:T.DoubleSide}));
+  scene.add(outline);
+  const camera=new T.OrthographicCamera(-1,1,1,-1,.1,1700);
+  const controls=new T.OrbitControls(camera,canvas);
+  controls.minPolarAngle=.12;controls.maxPolarAngle=Math.PI*.405;
+  controls.minZoom=.65;controls.maxZoom=9;
+  controls.enableDamping=false;controls.zoomToCursor=true;controls.screenSpacePanning=false;
+  controls.rotateSpeed=.65;controls.panSpeed=.8;
+  const homeDirection=new T.Vector3(.29,.98,1.28).normalize();
+  controls.target.copy(center);
+  camera.position.copy(center).addScaledVector(homeDirection,480);
+  controls.update();
+  const pin=new T.Vector3();
+  let frame=0,disposed=false,selected=0;
+  function draw(){
+    frame=0;
+    if(disposed) return;
+    renderer.render(scene,camera);
+    const projected=pin.clone().project(camera);
+    const x=(projected.x+1)*host.clientWidth/2, y=(1-projected.y)*host.clientHeight/2;
+    badge.hidden=!selected || x<20 || x>host.clientWidth-20 || y<32 || y>host.clientHeight;
+    badge.style.left=x+'px';badge.style.top=y+'px';
+  }
+  function redraw(){if(!frame&&!disposed) frame=requestAnimationFrame(draw);}
+  controls.addEventListener('change',redraw);
+  function size(){
+    const width=host.clientWidth,height=host.clientHeight;
+    if(!width||!height) return;
+    const aspect=width/height;
+    const right=new T.Vector3(homeDirection.z,0,-homeDirection.x).normalize();
+    const up=homeDirection.clone().cross(right);
+    const h=(Math.abs(right.x)*W+Math.abs(right.z)*D)/aspect;
+    const v=Math.abs(up.x)*W+Math.abs(up.z)*D+8;
+    const half=Math.max(h,v)*.526;
+    camera.left=-half*aspect;camera.right=half*aspect;
+    camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
+    renderer.setSize(width,height,false);
+    redraw();
+  }
+  const resizer=new ResizeObserver(size);
+  resizer.observe(host);size();
+  function moveTo(target,zoom) {
+    const offset=camera.position.clone().sub(controls.target);
+    controls.target.copy(target);
+    camera.position.copy(target).add(offset);
+    camera.zoom=T.MathUtils.clamp(zoom,controls.minZoom,controls.maxZoom);
+    camera.updateProjectionMatrix();controls.update();redraw();
+  }
+  function select(id,focus=false){
+    const p=data.plots.find(plot=>plot.id===id);
+    if(!p) return;
+    selected=id;
+    const points=p.polygon.map(([x,y])=>new T.Vector3(x,1.05,D-y));
+    const verts=[];
+    for(let i=0;i<points.length;i++){
+      const a=points[i],b=points[(i+1)%points.length];
+      const side=new T.Vector3(b.z-a.z,0,a.x-b.x).normalize().multiplyScalar(.42);
+      const q=[a.clone().sub(side),a.clone().add(side),b.clone().add(side),b.clone().sub(side)];
+      for(const j of [0,1,2,0,2,3]) verts.push(...q[j].toArray());
+    }
+    outline.geometry.dispose();outline.geometry=new T.BufferGeometry();
+    outline.geometry.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+    const [x,y]=p.envelope[0],[x2,y2]=p.envelope[2];
+    pin.set((x+x2)/2,11,(D-(y+y2)/2));
+    badge.textContent='Участок '+id;
+    if(focus) moveTo(pin.clone().setY(1.5),Math.max(camera.zoom,2.7));
+    redraw();
+  }
+  const ray=new T.Raycaster(), touches=new Set();
+  let start=null;
+  function down(e){
+    touches.add(e.pointerId);
+    start=touches.size===1&&e.button===0?{id:e.pointerId,x:e.clientX,y:e.clientY}:null;
+  }
+  function move(e){if(start && Math.hypot(e.clientX-start.x,e.clientY-start.y)>5) start=null;}
+  function up(e){
+    touches.delete(e.pointerId);
+    if(!start||start.id!==e.pointerId) return;
+    const click=start;start=null;
+    if(Math.hypot(e.clientX-click.x,e.clientY-click.y)>5)return;
+    const rect=canvas.getBoundingClientRect();
+    ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera);
+    const hit=ray.intersectObjects(meshes,false)[0];
+    const id=hit && hit.object.userData.plotAt(hit);
+    if(id) {select(id);onSelect(id);}
+  }
+  function cancel(e){touches.delete(e.pointerId);start=null;}
+  function contextLost(e){e.preventDefault();onFailure();}
+  canvas.addEventListener('pointerdown',down);
+  canvas.addEventListener('pointermove',move);
+  canvas.addEventListener('pointerup',up);
+  canvas.addEventListener('pointercancel',cancel);
+  canvas.addEventListener('webglcontextlost',contextLost);
+  function rotate(angle){
+    const offset=camera.position.clone().sub(controls.target).applyAxisAngle(new T.Vector3(0,1,0),angle);
+    camera.position.copy(controls.target).add(offset);controls.update();redraw();
+  }
+  function reset(){
+    controls.target.copy(center);camera.position.copy(center).addScaledVector(homeDirection,480);
+    camera.zoom=1;camera.updateProjectionMatrix();controls.update();redraw();
+  }
+  return {
+    select, reset, rotate,
+    zoom(factor){moveTo(controls.target.clone(),camera.zoom*factor);},
+    destroy(){
+      disposed=true;cancelAnimationFrame(frame);resizer.disconnect();
+      canvas.removeEventListener('webglcontextlost',contextLost);
+      canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);
+      canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',cancel);
+      controls.dispose();
+      const resources=new Set();
+      scene.traverse(o=>{if(o.geometry) resources.add(o.geometry);if(o.material) resources.add(o.material);if(o.isInstancedMesh) o.dispose();});
+      resources.forEach(o=>o.dispose());sun.shadow.dispose();renderer.dispose();renderer.forceContextLoss();canvas.remove();
+    }
+  };
+}
