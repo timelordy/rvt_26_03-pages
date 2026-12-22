@@ -1,12 +1,16 @@
-import * as T from './vendor/three-orbit-0.180.js?v=revit1';
+import * as T from './vendor/three-orbit-0.180.js?v=roads1';
+import {brookX} from './village-roads.js';
 
 // Используем одни и те же изгибы для берегов, колеи и объектов вдоль них.
 const brook='-48.0 + 19.0*sin(z*.014) + 8.0*sin(z*.034+.5)';
-const lane='171.0 + 13.0*(1.0-cos((x-308.0)*.014)) + 23.0*(1.0-cos((x-308.0)*.006))';
 const fieldFunctions=`
   varying vec2 fieldXZ;
   float brookX(float z){return ${brook};}
-  float laneZ(float x){return ${lane};}
+  float highwayX(float z){return 386.+23.*sin(z*.010)+14.*sin(z*.024-.5);}
+  float laneZ(float x){
+    float t=x-highwayX(180.);
+    return 180.+13.*(1.-cos(t*.014))+23.*(1.-cos(t*.006));
+  }
   float fieldHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float fieldNoise(vec2 p){
     vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f);
@@ -44,10 +48,18 @@ const fieldFunctions=`
     color=mix(color,vec3(.56,.66,.45),1.-smoothstep(channel+1.,channel+11.,water));
     color=mix(color,vec3(.74,.72,.56),1.-smoothstep(channel,channel+1.6,water));
     color=mix(color,vec3(.48,.65,.63)+.014*stripe(p.y*1.6+p.x*.15),1.-smoothstep(channel-.35,channel+.25,water));
-    float road=abs(p.y-laneZ(p.x)),start=smoothstep(307.8,309.5,p.x);
+    float road=abs(p.y-laneZ(p.x)),start=smoothstep(-1.,1.,p.x-highwayX(180.));
     color=mix(color,vec3(.76,.71,.56),start*(1.-smoothstep(2.1,3.05,road)));
     color=mix(color,vec3(.86,.80,.65),start*(1.-smoothstep(.19,.62,abs(road-1.08))));
     color+=(fieldNoise(p*.09)-.5)*.032+(fieldNoise(p*.021)-.5)*.040;
+    float slope=.23*cos(p.y*.010)+.336*cos(p.y*.024-.5);
+    float hwy=abs(p.x-highwayX(p.y))*inversesqrt(1.+slope*slope);
+    float aa=max(.12,fwidth(hwy)*.65);
+    color=mix(color,vec3(.74,.72,.64),1.-smoothstep(6.4-aa,6.4+aa,hwy));
+    color=mix(color,vec3(.50,.53,.52),1.-smoothstep(4.65-aa,4.65+aa,hwy));
+    float edges=1.-smoothstep(.10,.10+aa,abs(hwy-4.25));
+    float dash=(1.-smoothstep(.10,.10+aa,hwy))*(1.-smoothstep(2.,2.25,abs(mod(p.y,10.)-5.)));
+    color=mix(color,vec3(.88,.87,.79),max(edges,dash)*min(1.,.26/aa));
     return mix(color,vec3(.76,.79,.69),smoothstep(260.,1050.,length(p-vec2(162.5,120.)))*.76);
   }
 `;
@@ -90,7 +102,7 @@ export function createField(scene){
 
 export function countrysideDetails({tree,roll}){
   for(const z of [-170,-72,20,104,235,365]){
-    const x=-48+19*Math.sin(z*.014)+8*Math.sin(z*.034+.5);
+    const x=brookX(z);
     tree(x+6,z,6.6,3,false,6.2);
     tree(x+9,z+5.1,4.2,5,false,4.4);
     tree(x-5.8,z-3.1,1.3,1,false,2.8);

@@ -1,6 +1,7 @@
-import * as T from './vendor/three-orbit-0.180.js?v=revit1';
-import {buildVillage} from './village-model.js?v=field1';
-import {createField} from './village-field.js';
+import * as T from './vendor/three-orbit-0.180.js?v=roads1';
+import {buildVillage} from './village-model.js?v=roads1';
+import {createField} from './village-field.js?v=roads1';
+import {createVillageFocus} from './village-focus.js';
 import {yards} from './yard-layouts.js?v=field1';
 import {modelStatus} from './model-status.js';
 import {modelAnchors} from './revit-models.js';
@@ -50,6 +51,7 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   scene.add(sun,sun.target);
   const meshes=buildVillage(scene,data,houses,assignments,gardens);
   const fitField=createField(scene);
+  const focus=createVillageFocus(renderer,data.world);
   const outline=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:'#135644',side:T.DoubleSide}));
   scene.add(outline);
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,1700);
@@ -74,7 +76,7 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
     frame=0;
     if(disposed) return;
     fitField(camera,controls.target);
-    renderer.render(scene,camera);
+    focus.render(scene,camera);
     const width=host.clientWidth,height=host.clientHeight;
     const detail=T.MathUtils.clamp((camera.zoom-1)/.8,0,1);
     const distant=camera.zoom<.85, occupied=[];
@@ -102,10 +104,11 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
     const up=homeDirection.clone().cross(right);
     const h=(Math.abs(right.x)*W+Math.abs(right.z)*D)/aspect;
     const v=Math.abs(up.x)*W+Math.abs(up.z)*D+8;
-    const half=Math.max(h,v)*.526;
+    const half=Math.max(h,v)*(width<600 ? .526 : .575);
     camera.left=-half*aspect;camera.right=half*aspect;
     camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
     renderer.setSize(width,height,false);
+    focus.resize(width,height);
     redraw();
   }
   const resizer=new ResizeObserver(size);
@@ -179,7 +182,7 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
       canvas.removeEventListener('webglcontextlost',contextLost);
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);
       canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',cancel);
-      controls.dispose();
+      controls.dispose();focus.dispose();
       const resources=new Set();
       scene.traverse(o=>{if(o.geometry) resources.add(o.geometry);if(o.material) resources.add(o.material);if(o.isInstancedMesh) o.dispose();});
       resources.forEach(o=>o.dispose());sun.shadow.dispose();renderer.dispose();renderer.forceContextLoss();canvas.remove();

@@ -1,7 +1,8 @@
-import * as T from './vendor/three-orbit-0.180.js?v=revit1';
+import * as T from './vendor/three-orbit-0.180.js?v=roads1';
 import {modelAnchors} from './revit-models.js';
 import {yards} from './yard-layouts.js?v=field1';
-import {countrysideDetails} from './village-field.js';
+import {countrysideDetails} from './village-field.js?v=roads1';
+import {villageRoads} from './village-roads.js';
 import {scaffolding,constructionSite,albertGarden} from './village-yards.js';
 
 // Координата z растет к югу, как вертикальная ось плана на экране.
@@ -79,6 +80,13 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
       transform.scale.set(1.116,.065,1.116);instance('roll','#9d8053');
     }
   }
+  function wheel(x,y,z,radius,width,heading){
+    transform.position.set(x,y,z);
+    transform.rotation.set(Math.PI/2,-heading,0,'YXZ');
+    transform.scale.set(radius,width,radius);
+    instance('roll','#424a47');
+    transform.rotation.order='XYZ';
+  }
   for(const z of [63,171]) {
     box(158,.041,z,300,.07,10.3,'#ccc6b0');
     box(158,.089,z,300,.045,7.3,'#939997');
@@ -103,12 +111,19 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
     }
   }
   countrysideDetails({tree,roll});
+  villageRoads({triangle,box,solid,beam,tree,wheel});
   const grass=['#a5bb8c','#cdbb88','#a1bba4','#c4aa8f','#a3b9bb'];
   const draw={box,solid,tree,beam};
   const imported=[];
   for(const p of plots) {
     plotId=p.id;
     lawn(p.polygon,grass[p.zone]);
+    if(p.id!==16){
+      const [g1,g2]=p.gate, gateZ=world.height-g1[1];
+      const street=Math.abs(gateZ-63)<Math.abs(gateZ-171)?63:171;
+      const edge=street+Math.sign(gateZ-street)*3.65;
+      box((g1[0]+g2[0])/2,.132,(gateZ+edge)/2,Math.abs(g2[0]-g1[0]),.038,Math.abs(gateZ-edge),'#c4bdab');
+    }
     const boundary=p.polygon.map(([x,y])=>[x,world.height-y]);
     for(let i=0;i<boundary.length;i++){
       const [x,z]=boundary[i], [endX,endZ]=boundary[(i+1)%boundary.length];
