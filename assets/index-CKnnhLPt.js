@@ -1,6 +1,6 @@
 import {modelAnchors} from "./revit-models.js";
 import {modelStatus} from "./model-status.js";
-import {createVillageMap} from "./village-map.js?v=roads1";
+import {createVillageMap} from "./village-map.js?v=house1";
 (function(){const g=document.createElement("link").relList;if(g&&g.supports&&g.supports("modulepreload"))return;for(const Z of document.querySelectorAll('link[rel="modulepreload"]'))d(Z);new MutationObserver(Z=>{for(const D of Z)if(D.type==="childList")for(const U of D.addedNodes)U.tagName==="LINK"&&U.rel==="modulepreload"&&d(U)}).observe(document,{childList:!0,subtree:!0});function T(Z){const D={};return Z.integrity&&(D.integrity=Z.integrity),Z.referrerPolicy&&(D.referrerPolicy=Z.referrerPolicy),Z.crossOrigin==="use-credentials"?D.credentials="include":Z.crossOrigin==="anonymous"?D.credentials="omit":D.credentials="same-origin",D}function d(Z){if(Z.ep)return;Z.ep=!0;const D=T(Z);fetch(Z.href,D)}})();function K4(r){return r&&r.__esModule&&Object.prototype.hasOwnProperty.call(r,"default")?r.default:r}var gi={exports:{}},Z1={};/**
  * @license React
  * react-jsx-runtime.production.js

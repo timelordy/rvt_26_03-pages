@@ -3,3 +3,9 @@ export const modelAnchors = new Map([
   [1,'polygon'], [3,'polygon'], [10,'polygon'], [13,'envelope'], [15,'polygon'],
   [16,'envelope'], [24,'polygon'], [26,'polygon'], [31,'polygon'], [35,'polygon']
 ]);
+
+// Габариты жилого корпуса в координатах GLB для файлов с отдельными постройками.
+export const residentialBounds = new Map([
+  [1,[[-6.490,-.135,-7.349],[5.204,5.532,5.871]]],
+  [15,[[-5.375,0,-11.100],[6.300,7.043,1.600]]]
+]);

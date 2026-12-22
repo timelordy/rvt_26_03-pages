@@ -4,12 +4,13 @@ import {createField} from './village-field.js?v=roads1';
 import {createVillageFocus} from './village-focus.js';
 import {yards} from './yard-layouts.js?v=field1';
 import {modelStatus} from './model-status.js';
-import {modelAnchors} from './revit-models.js';
+import {modelAnchors,residentialBounds} from './revit-models.js?v=house1';
 
 async function loadGeometry(ids,kind,signal) {
   const loader = new T.GLTFLoader();
   const entries = await Promise.all(ids.map(async id => {
     const url = new URL('./revit/'+kind+'-' + String(id).padStart(2,'0') + '.glb', import.meta.url);
+    if(kind==='yard')url.searchParams.set('v','house1');
     const response = await fetch(url, {signal});
     if (!response.ok) throw new Error('Не удалось загрузить модель участка ' + id);
     const gltf = await loader.parseAsync(await response.arrayBuffer(), '');
@@ -57,7 +58,7 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,1700);
   const controls=new T.OrbitControls(camera,canvas);
   controls.minPolarAngle=.12;controls.maxPolarAngle=Math.PI*.405;
-  controls.minZoom=.48;controls.maxZoom=18;
+  controls.minZoom=.48;controls.maxZoom=100;
   controls.enableDamping=false;controls.zoomToCursor=true;controls.screenSpacePanning=false;
   controls.rotateSpeed=.65;controls.panSpeed=.8;
   const homeDirection=new T.Vector3(.29,.98,1.28).normalize();
@@ -71,10 +72,32 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   }));
   const projected=new T.Vector3();
   let selectedLabel;
-  let frame=0,disposed=false;
-  function draw(){
+  const targets=new Map();
+  for(const p of data.plots){
+    const house=houses.get(p.id);
+    if(house){
+      const local=residentialBounds.get(p.id);
+      const box=local ? new T.Box3(new T.Vector3(...local[0]),new T.Vector3(...local[1])).translate(house.position) :
+        new T.Box3().setFromObject(house,true);
+      targets.set(p.id,box);
+    }else{
+      const [x,y]=p.envelope[0],[x2,y2]=p.envelope[2];
+      const center=new T.Vector3((x+x2)/2,2.4,D-(y+y2)/2);
+      targets.set(p.id,new T.Box3().setFromCenterAndSize(center,new T.Vector3(10,4.8,9)));
+    }
+  }
+  let frame=0,disposed=false,flight=null,framedId=null;
+  function stopFlight(){flight=null;framedId=null;}
+  controls.addEventListener('start',stopFlight);
+  function draw(now){
     frame=0;
     if(disposed) return;
+    if(flight){
+      const t=Math.min(1,(now-flight.start)/320),ease=t*t*(3-2*t);
+      const target=flight.from.clone().lerp(flight.to,ease);
+      moveTo(target,flight.initialZoom*Math.pow(flight.zoom/flight.initialZoom,ease));
+      if(t>=1)flight=null;
+    }
     fitField(camera,controls.target);
     focus.render(scene,camera);
     const width=host.clientWidth,height=host.clientHeight;
@@ -109,6 +132,7 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
     camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
     renderer.setSize(width,height,false);
     focus.resize(width,height);
+    if(framedId!==null)frameTarget(framedId,false);
     redraw();
   }
   const resizer=new ResizeObserver(size);
@@ -119,6 +143,23 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
     camera.position.copy(target).add(offset);
     camera.zoom=T.MathUtils.clamp(zoom,controls.minZoom,controls.maxZoom);
     camera.updateProjectionMatrix();controls.update();redraw();
+  }
+  function frameTarget(id,animate){
+    const box=targets.get(id),target=box.getCenter(new T.Vector3()),span=box.getSize(new T.Vector3());
+    camera.updateMatrixWorld();
+    const extent=axis=>{
+      const v=new T.Vector3().setFromMatrixColumn(camera.matrixWorld,axis);
+      return Math.abs(v.x)*span.x+Math.abs(v.y)*span.y+Math.abs(v.z)*span.z;
+    };
+    const width=camera.right-camera.left,height=camera.top-camera.bottom;
+    // Оставляем запас, чтобы углы корпуса помещались и при последующем вращении.
+    const zoom=T.MathUtils.clamp(Math.min(width*.80/extent(0),height*.75/extent(1),
+      width*.91/Math.hypot(span.x,span.z),height*.85/span.length()),controls.minZoom,controls.maxZoom);
+    framedId=id;
+    if(animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      flight={start:performance.now(),from:controls.target.clone(),to:target,initialZoom:camera.zoom,zoom};
+      redraw();
+    }else{flight=null;moveTo(target,zoom);}
   }
   function select(id,focus=false){
     const p=data.plots.find(plot=>plot.id===id);
@@ -134,11 +175,7 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
     }
     outline.geometry.dispose();outline.geometry=new T.BufferGeometry();
     outline.geometry.setAttribute('position',new T.Float32BufferAttribute(verts,3));
-    const [x,y]=p.envelope[0],[x2,y2]=p.envelope[2];
-    if(focus) {
-      const zoom=Math.min((camera.right-camera.left)/(p.width*1.6),(camera.top-camera.bottom)/(p.depth*1.35));
-      moveTo(new T.Vector3((x+x2)/2,3,D-(y+y2)/2),Math.max(1,zoom));
-    }
+    if(focus)frameTarget(id,true);
     redraw();
   }
   const ray=new T.Raycaster(), touches=new Set();
@@ -157,7 +194,7 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
     ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera);
     const hit=ray.intersectObjects(meshes,false)[0];
     const id=hit && hit.object.userData.plotAt(hit);
-    if(id) {select(id);onSelect(id);}
+    if(id) {select(id,true);onSelect(id);}
   }
   function cancel(e){touches.delete(e.pointerId);start=null;}
   function contextLost(e){e.preventDefault();onFailure();}
@@ -167,16 +204,18 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   canvas.addEventListener('pointercancel',cancel);
   canvas.addEventListener('webglcontextlost',contextLost);
   function rotate(angle){
+    stopFlight();
     const offset=camera.position.clone().sub(controls.target).applyAxisAngle(new T.Vector3(0,1,0),angle);
     camera.position.copy(controls.target).add(offset);controls.update();redraw();
   }
   function reset(){
+    stopFlight();
     controls.target.copy(center);camera.position.copy(center).addScaledVector(homeDirection,480);
     camera.zoom=1;camera.updateProjectionMatrix();controls.update();redraw();
   }
   return {
     select, reset, rotate,
-    zoom(factor){moveTo(controls.target.clone(),camera.zoom*factor);},
+    zoom(factor){stopFlight();moveTo(controls.target.clone(),camera.zoom*factor);},
     destroy(){
       disposed=true;cancelAnimationFrame(frame);resizer.disconnect();
       canvas.removeEventListener('webglcontextlost',contextLost);

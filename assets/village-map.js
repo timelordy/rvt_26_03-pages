@@ -22,7 +22,7 @@ export function createVillageMap(React, Plan, data) {
         if(!active)return;
         setUnavailable(true);setMode('plan');setExpanded(false);
       }
-      import('./village-scene.js?v=roads1').then(async ({loadHouses,loadYards,mountVillage})=>{
+      import('./village-scene.js?v=house1').then(async ({loadHouses,loadYards,mountVillage})=>{
         if(!active)return;
         const assignments=latest.current.assignmentsByPlot;
         const [houses,gardens]=await Promise.all([loadHouses(assignments,request.signal),loadYards(assignments,request.signal)]);
@@ -57,6 +57,7 @@ export function createVillageMap(React, Plan, data) {
       (modelAnchors.has(plot.id)?'Модель получена':'Модель получена, 3D готовится'):
       assigned?'В журнале пока нет модели':'Участок свободен';
     const received=[...props.assignmentsByPlot.keys()].filter(id=>modelStatus.has(id)&&modelAnchors.has(id)).length;
+    function approach(id){props.onSelect(id);scene.current?.select(id,true);}
     const button=(text,label,handler,extra={})=>h('button',{type:'button',title:label,'aria-label':label,onClick:handler,...extra},text);
     const keyboard=e=>{
       if(e.target!==e.currentTarget)return;
@@ -71,7 +72,7 @@ export function createVillageMap(React, Plan, data) {
         'aria-describedby':'vm-help',onKeyDown:keyboard},
         h('div',{className:'vm-numbers',ref:numbers,'aria-hidden':true},
           data.plots.map(p=>h('span',{key:p.id,'data-plot-number':p.id,
-            onClick:()=>props.onSelect(p.id),className:'vm-number'+(p.id===plot.id?' vm-current':'')},p.id))),
+            onClick:()=>approach(p.id),className:'vm-number'+(p.id===plot.id?' vm-current':'')},p.id))),
         loading&&h('span',{className:'vm-loading',role:'status'},'Загрузка макета…'),
         h('div',{className:'vm-stage-actions'},
           button('↶','Повернуть влево',()=>scene.current?.rotate(-Math.PI/8)),
@@ -82,9 +83,7 @@ export function createVillageMap(React, Plan, data) {
         button(expanded?'Свернуть':'Развернуть',expanded?'Свернуть макет':'Развернуть макет',
           ()=>setExpanded(!expanded),{ref:expandButton,className:'vm-expand','aria-pressed':expanded})),
       h('div',{className:'vm-selection'},
-        h('label',null,'Участок',h('select',{value:plot.id,onChange:e=>{
-          const id=Number(e.target.value);props.onSelect(id);scene.current?.select(id,true);
-        }},data.plots.map(p=>{
+        h('label',null,'Участок',h('select',{value:plot.id,onChange:e=>approach(Number(e.target.value))},data.plots.map(p=>{
           const owner=props.assignmentsByPlot.get(p.id);
           return h('option',{key:p.id,value:p.id},String(p.id).padStart(2,'0')+' · '+(owner?.student??'Свободен'));
         }))),
@@ -92,7 +91,7 @@ export function createVillageMap(React, Plan, data) {
         h('button',{type:'button',className:'primary-action',onClick:()=>{
           setExpanded(false); props.onOpenAssignment();
         }},assigned?.cardId?'Открыть задание':'Открыть участок')),
-      h('p',{id:'vm-help',className:'vm-help'},'Поселок строится. На '+received+' из '+props.assignmentsByPlot.size+' закрепленных участков уже есть модели домов.'+
+      h('p',{id:'vm-help',className:'vm-help'},'Нажмите на дом или номер участка, чтобы приблизиться. На '+received+' из '+props.assignmentsByPlot.size+' закрепленных участков уже есть модели домов.'+
         (plot.id===16 && assigned?' Двор участка 16 показан по схеме задания.':'')));
   };
 }
