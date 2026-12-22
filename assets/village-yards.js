@@ -1,4 +1,4 @@
-// Все размеры в метрах. Леса и стройплощадка показывают этап работы в журнале.
+// Все размеры лесов и стартовой площадки в метрах.
 export function scaffolding({box,beam}, x, z, alongZ, length, eaves) {
   const bays=Math.max(2,Math.round(length/2.5)), bay=length/bays;
   const levels=Math.max(1,Math.min(4,Math.floor((eaves-.4)/1.85)));

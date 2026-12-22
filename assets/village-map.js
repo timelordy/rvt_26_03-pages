@@ -22,7 +22,7 @@ export function createVillageMap(React, Plan, data) {
         if(!active)return;
         setUnavailable(true);setMode('plan');setExpanded(false);
       }
-      import('./village-scene.js?v=yards1').then(async ({loadHouses,loadYards,mountVillage})=>{
+      import('./village-scene.js?v=field1').then(async ({loadHouses,loadYards,mountVillage})=>{
         if(!active)return;
         const assignments=latest.current.assignmentsByPlot;
         const [houses,gardens]=await Promise.all([loadHouses(assignments,request.signal),loadYards(assignments,request.signal)]);
@@ -92,7 +92,7 @@ export function createVillageMap(React, Plan, data) {
         h('button',{type:'button',className:'primary-action',onClick:()=>{
           setExpanded(false); props.onOpenAssignment();
         }},assigned?.cardId?'Открыть задание':'Открыть участок')),
-      h('p',{id:'vm-help',className:'vm-help'},'Леса стоят до приемки работы. На '+received+' из '+props.assignmentsByPlot.size+' закрепленных участков уже есть модели домов.'+
+      h('p',{id:'vm-help',className:'vm-help'},'Поселок строится. На '+received+' из '+props.assignmentsByPlot.size+' закрепленных участков уже есть модели домов.'+
         (plot.id===16 && assigned?' Двор участка 16 показан по схеме задания.':'')));
   };
 }

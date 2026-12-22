@@ -1,6 +1,7 @@
 import * as T from './vendor/three-orbit-0.180.js?v=revit1';
-import {buildVillage} from './village-model.js?v=yards1';
-import {yards} from './yard-layouts.js';
+import {buildVillage} from './village-model.js?v=field1';
+import {createField} from './village-field.js';
+import {yards} from './yard-layouts.js?v=field1';
 import {modelStatus} from './model-status.js';
 import {modelAnchors} from './revit-models.js';
 
@@ -48,15 +49,13 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   sun.shadow.normalBias=.10;
   scene.add(sun,sun.target);
   const meshes=buildVillage(scene,data,houses,assignments,gardens);
-  const ground=new T.Mesh(new T.PlaneGeometry(2000,2000),new T.ShadowMaterial({opacity:.14}));
-  ground.rotation.x=-Math.PI/2;ground.position.set(center.x,-3.78,center.z);
-  ground.receiveShadow=true;scene.add(ground);
+  const fitField=createField(scene);
   const outline=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:'#135644',side:T.DoubleSide}));
   scene.add(outline);
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,1700);
   const controls=new T.OrbitControls(camera,canvas);
   controls.minPolarAngle=.12;controls.maxPolarAngle=Math.PI*.405;
-  controls.minZoom=.65;controls.maxZoom=18;
+  controls.minZoom=.48;controls.maxZoom=18;
   controls.enableDamping=false;controls.zoomToCursor=true;controls.screenSpacePanning=false;
   controls.rotateSpeed=.65;controls.panSpeed=.8;
   const homeDirection=new T.Vector3(.29,.98,1.28).normalize();
@@ -69,18 +68,28 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
     gate:new T.Vector3((p.gate[0][0]+p.gate[1][0])/2,.85,D-p.origin[1]-p.inwardSign*1.1)
   }));
   const projected=new T.Vector3();
+  let selectedLabel;
   let frame=0,disposed=false;
   function draw(){
     frame=0;
     if(disposed) return;
+    fitField(camera,controls.target);
     renderer.render(scene,camera);
     const width=host.clientWidth,height=host.clientHeight;
     const detail=T.MathUtils.clamp((camera.zoom-1)/.8,0,1);
-    for(const {element,overview,gate} of labels){
+    const distant=camera.zoom<.85, occupied=[];
+    const order=distant && selectedLabel ? [selectedLabel,...labels.filter(label=>label!==selectedLabel)] : labels;
+    for(const {element,overview,gate} of order){
       projected.lerpVectors(overview,gate,detail).project(camera);
       const x=(projected.x+1)*width/2,y=(1-projected.y)*height/2;
       element.hidden=x<8||x>width-8||y<8||y>height-8;
-      if(!element.hidden) element.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)';
+      if(element.hidden) continue;
+      if(distant && occupied.some(([px,py])=>Math.abs(x-px)<(width<600?17:23)&&Math.abs(y-py)<(width<600?14:18))){
+        element.hidden=true;
+        continue;
+      }
+      if(distant) occupied.push([x,y]);
+      element.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)';
     }
   }
   function redraw(){if(!frame&&!disposed) frame=requestAnimationFrame(draw);}
@@ -111,6 +120,7 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   function select(id,focus=false){
     const p=data.plots.find(plot=>plot.id===id);
     if(!p) return;
+    selectedLabel=labels.find(label=>Number(label.element.dataset.plotNumber)===id);
     const points=p.polygon.map(([x,y])=>new T.Vector3(x,.23,D-y));
     const verts=[];
     for(let i=0;i<points.length;i++){

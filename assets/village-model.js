@@ -1,7 +1,7 @@
 import * as T from './vendor/three-orbit-0.180.js?v=revit1';
 import {modelAnchors} from './revit-models.js';
-import {modelStatus} from './model-status.js';
-import {yards} from './yard-layouts.js';
+import {yards} from './yard-layouts.js?v=field1';
+import {countrysideDetails} from './village-field.js';
 import {scaffolding,constructionSite,albertGarden} from './village-yards.js';
 
 // Координата z растет к югу, как вертикальная ось плана на экране.
@@ -12,6 +12,7 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
     crown: new T.IcosahedronGeometry(1, 0),
     fir: new T.ConeGeometry(1, 1, 7),
     trunk: new T.CylinderGeometry(.8, 1, 1, 7),
+    roll: new T.CylinderGeometry(1,1,1,16),
   };
   const material = new T.MeshStandardMaterial({roughness: 1, flatShading: true});
   let plotId = 0;
@@ -69,9 +70,15 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
       solid('crown',x-w*.16,size*.7,z-w*.085,w*.24,size*.31,w*.25,greens[(seed+1)%greens.length],seed+.3);
     }
   }
-  const boardW=world.width-3, boardD=world.height-9, mx=world.width/2, mz=world.height/2;
-  box(mx,-1.85,mz,boardW,3.7,boardD,'#b7a283');
-  box(mx,-.16,mz,boardW+.05,.36,boardD+.05,'#a8b88b');
+  function roll(x,z,angle){
+    transform.rotation.set(0,angle,Math.PI/2);
+    transform.position.set(x,1.08,z);transform.scale.set(1.1,1.85,1.1);
+    instance('roll','#bf9a58');
+    for(const offset of [-.54,.54]){
+      transform.position.set(x+Math.cos(angle)*offset,1.08,z-Math.sin(angle)*offset);
+      transform.scale.set(1.116,.065,1.116);instance('roll','#9d8053');
+    }
+  }
   for(const z of [63,171]) {
     box(158,.041,z,300,.07,10.3,'#ccc6b0');
     box(158,.089,z,300,.045,7.3,'#939997');
@@ -95,11 +102,7 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
       if(k%2===0) box(x+k*13,.52,120.4,2.1,.55,.65,'#99704d');
     }
   }
-  for(let i=0;i<26;i++) {
-    const x=8+i*12;
-    tree(x,8.5+Math.sin(i)*2,5.4+(i%4)*.7,i,true);
-    tree(x,231+Math.sin(i*2)*2,5.3+(i%3)*.8,i+4,i%3!==0);
-  }
+  countrysideDetails({tree,roll});
   const grass=['#a5bb8c','#cdbb88','#a1bba4','#c4aa8f','#a3b9bb'];
   const draw={box,solid,tree,beam};
   const imported=[];
@@ -119,10 +122,9 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
     const yard=house && yards[p.id];
     if(p.tree && !yard?.trees.some(([x,z])=>Math.hypot(cx+x-p.tree[0],cz+z-world.height+p.tree[1])<2))
       tree(p.tree[0],world.height-p.tree[1],5.7,p.id);
-    if(!assignments.has(p.id) && !house)continue;
-    const accepted=modelStatus.get(p.id)==='accepted';
     if(!house){
-      if(!accepted)constructionSite(draw,cx,cz);
+      if(assignments.has(p.id))constructionSite(draw,cx,cz);
+      else scaffolding(draw,cx,cz,Boolean(p.row%2),6.2,4.2);
       continue;
     }
     if(yard){
@@ -141,8 +143,7 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
       });
       scene.add(obj);
     }
-    if(!accepted){
-      const [x,z,alongZ,length]=yard?.scaffold??[-4.75,0,1,8.5];
+    for(const [x,z,alongZ,length] of yard?.scaffolds??[[-4.75,0,1,8.5],[1.6,6.20,0,6.5]]){
       scaffolding(draw,cx+x,cz+z,Boolean(alongZ),length,yard?.roof[4]??5.5);
     }
   }
