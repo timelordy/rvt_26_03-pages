@@ -1,5 +1,5 @@
 import * as T from './vendor/three-orbit-0.180.js';
-import {buildVillage} from './village-model.js';
+import {buildVillage} from './village-model.js?v=submissions1';
 
 export function mountVillage(host, badge, data, assignments, onSelect, onFailure) {
   const renderer = new T.WebGLRenderer({antialias:true, alpha:true, powerPreference:'low-power'});

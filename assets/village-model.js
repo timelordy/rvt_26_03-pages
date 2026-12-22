@@ -1,4 +1,5 @@
 import * as T from './vendor/three-orbit-0.180.js';
+import {modelStatus} from './model-status.js';
 
 // Координата z растет к югу, как вертикальная ось плана на экране.
 export function buildVillage(scene, {world, plots, cards}, assignments) {
@@ -89,26 +90,24 @@ export function buildVillage(scene, {world, plots, cards}, assignments) {
       box(x,top+.035,z,.19,.15,d+.7,color);
     }
   }
-  function frame(x,z,w,d,h,pitch,finishedWall) {
+  function rafters(x,z,w,d,h,pitch) {
     for (let i=0;i<=4;i++) {
       const line=z-d/2+i*d/4;
       for (const side of [-1,1]) {
         const edge=x+side*w/2;
-        if (!finishedWall) box(edge,h/2+.3,line,.23,h,.23,wood);
         beam([edge,h+.3,line],[x,h+pitch+.3,line],.19,woodLight);
       }
       beam([x-w/2,h+.3,line],[x+w/2,h+.3,line],.18,wood);
     }
     for (const sign of [-1,1]) box(x+sign*w/2,h+.23,z,.23,.26,d+.3,wood);
     box(x,h+pitch+.28,z,.19,.23,d+.4,wood);
-    if (!finishedWall) beam([x-w/2,.35,z-d/2],[x-w/2,h+.3,z+d/2],.18,woodLight);
   }
   function windowAt(x,y,z,side=false) {
     box(x,y,z,side?.22:1.75,1.52,side?1.75:.22,trim);
     box(x,y,z,side?.265:1.48,1.25,side?1.48:.265,glass);
     box(x,y,z,side?.28:.08,1.25,side?.08:.28,trim);
   }
-  function house(p,card,stage) {
+  function house(p,card,accepted) {
     const xs=p.envelope.map(v=>v[0]), zs=p.envelope.map(v=>world.height-v[1]);
     const x=(Math.min(...xs)+Math.max(...xs))/2, z=(Math.min(...zs)+Math.max(...zs))/2;
     const n=p.inwardSign, w=8.4+(p.id%4)*.65, d=9.4+(p.id%3)*.65;
@@ -116,19 +115,8 @@ export function buildVillage(scene, {world, plots, cards}, assignments) {
     const wall=plaster[p.id%plaster.length], top=tile[(p.id+p.row)%tile.length];
     const f=z+n*d/2, level=.45, pitch=2.3;
     box(x,.24,z,w+.36,.40,d+.36,'#aa9f89');
-    if(stage==='slab') {
-      for(const sign of [-1,1]) box(x+sign*(w/2-.14),.60,z,.30,.45,d,'#b3a78d');
-      for(let i=0;i<5;i++) box(x-w*.22, .58+i*.12,z+i%2*.1, w*.46,.11,.43,woodLight);
-      for (let i=0;i<3;i++) box(x+w*.24,.44+i*.24,z-d*.32,1.8,.22,1.25,'#b17f60');
-      return;
-    }
-    if(stage==='frame') {
-      frame(x,z,w,d,3.8,2.1,false);
-      for(let i=0;i<4;i++) box(x+w*.21,.48+i*.16,z-d*.32,3.4,.15,.55,woodLight);
-      return;
-    }
     box(x,h/2+level,z,w,h,d,wall);
-    if(stage==='rafters') frame(x,z,w,d,h+.12,pitch,true);
+    if(!accepted) rafters(x,z,w,d,h+.12,pitch);
     else {
       const kind=card?.roof ?? ['gable','hip','shed'][p.id%3];
       roof(x,z,w,d,h+level,pitch,kind==='dual'?'gable':kind,top,wall);
@@ -204,6 +192,9 @@ export function buildVillage(scene, {world, plots, cards}, assignments) {
   for(const p of plots) {
     plotId=p.id;
     lawn(p.polygon,grass[(p.id+p.row)%grass.length]);
+    if(p.tree) tree(p.tree[0],world.height-p.tree[1],5.7,p.id);
+    if(!assignments.has(p.id) || !modelStatus.has(p.id)) continue;
+    const accepted=modelStatus.get(p.id)==='accepted';
     const [ox,oy]=p.origin, n=p.inwardSign;
     const X=a=>ox+a, Z=b=>world.height-oy-n*b;
     const gate=(p.gate[0][0]+p.gate[1][0])/2;
@@ -226,11 +217,9 @@ export function buildVillage(scene, {world, plots, cards}, assignments) {
         hedge(gate+2.1,a[1],Math.max(a[0],b[0]),a[1]);
       } else hedge(...a,...b);
     }
-    const stage = p.id%11===5?'slab':p.id%7===0?'frame':p.id%8===3?'rafters':'finished';
     const card=cards.find(c=>c.id===assignments.get(p.id)?.cardId);
-    house(p,card,stage);
+    house(p,card,accepted);
     const back=p.depth-5.3, yard=p.conditionTitle;
-    if(p.tree) tree(p.tree[0],world.height-p.tree[1],5.7,p.id);
     tree(X(p.width-5),Z(back),5.0+p.id%3,p.id+2,p.id%4===0);
     if(p.id%3!==0) tree(X(4.5),Z(back-1.6),5.4,p.id);
     if(yard==='Дождевой сад') {
@@ -258,7 +247,7 @@ export function buildVillage(scene, {world, plots, cards}, assignments) {
       box(gate+4,.15,Z(3.1),2.6,.09,5.4,'#bcbaa6');
       for(let j=0;j<4;j++)box(gate+2.6,.42,Z(1.3+j*1.2),.48,.5,.75,'#87955e');
     }
-    if(stage==='frame'||stage==='rafters'){
+    if(!accepted){
       const side=X(p.width-5.1),front=Z(8.5);
       for(let i=0;i<5;i++)box(side,.30+i*.16,front+i%2*.09,3.8,.13,.8,woodLight);
       for(let i=0;i<3;i++)box(side,.36+i*.26,front-n*1.8,1.2,.23,.9,'#b78467');

@@ -1,3 +1,5 @@
+import {modelStatus} from './model-status.js';
+
 // React и данные дает основная карта: обе версии открывают одну и ту же карточку.
 export function createVillageMap(React, Plan, data) {
   const h=React.createElement;
@@ -17,7 +19,7 @@ export function createVillageMap(React, Plan, data) {
         if(!active)return;
         setUnavailable(true);setMode('plan');setExpanded(false);
       }
-      import('./village-scene.js').then(({mountVillage})=>{
+      import('./village-scene.js?v=submissions1').then(({mountVillage})=>{
         if(!active)return;
         scene.current=mountVillage(host.current,badge.current,data,latest.current.assignmentsByPlot,
           id=>latest.current.onSelect(id),fallback);
@@ -44,6 +46,10 @@ export function createVillageMap(React, Plan, data) {
       h(Plan,props));
     const plot=data.plots.find(p=>p.id===props.selectedId);
     const assigned=props.assignmentsByPlot.get(plot.id);
+    const status=assigned && modelStatus.get(plot.id);
+    const caption=status==='accepted'?'Работа принята':status==='received'?'Модель получена':
+      assigned?'В журнале пока нет модели':'Участок свободен';
+    const received=[...props.assignmentsByPlot.keys()].filter(id=>modelStatus.has(id)).length;
     const button=(text,label,handler,extra={})=>h('button',{type:'button',title:label,'aria-label':label,onClick:handler,...extra},text);
     const keyboard=e=>{
       if(e.target!==e.currentTarget)return;
@@ -73,9 +79,10 @@ export function createVillageMap(React, Plan, data) {
           const owner=props.assignmentsByPlot.get(p.id);
           return h('option',{key:p.id,value:p.id},String(p.id).padStart(2,'0')+' · '+(owner?.student??'Свободен'));
         }))),
+        h('span',{className:'vm-status','aria-live':'polite'},caption),
         h('button',{type:'button',className:'primary-action',onClick:()=>{
           setExpanded(false); props.onOpenAssignment();
         }},assigned?.cardId?'Открыть задание':'Открыть участок')),
-      h('p',{id:'vm-help',className:'vm-help'},'Потяните карту, чтобы повернуть. Нажмите на участок, чтобы выбрать. Дома и сады показаны условно.'));
+      h('p',{id:'vm-help',className:'vm-help'},'Модели получены по '+received+' из '+props.assignmentsByPlot.size+' закрепленных участков. Дом с открытыми стропилами означает, что модель прислали. Крыша появляется после приемки.'));
   };
 }

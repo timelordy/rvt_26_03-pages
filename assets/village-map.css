@@ -25,6 +25,7 @@
 .vm-selection label{display:flex;align-items:center;gap:8px;color:#40584b;font-size:13px;font-weight:650}
 .vm-selection select{min-width:145px;max-width:100%;font:inherit;background:#f8f8ef;color:#254a3b;border:1px solid #cdd2c4;border-radius:9px;padding:8px}
 .vm-selection button{font-family:inherit;border:0;cursor:pointer}
+.vm-status{flex:1;color:#40584b;font-size:13px}
 .vm-help{margin:5px 18px 14px;color:#5a685c;font-size:12px;line-height:1.45}
 .vm-plan{min-width:0}.vm-plan-tools{justify-content:flex-end;margin-bottom:7px;font-size:13px}
 .vm-expanded{position:fixed!important;inset:8px;z-index:1000;display:flex;flex-direction:column;border-radius:16px}
