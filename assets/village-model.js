@@ -103,13 +103,7 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
     box(x,3.42,z-4.13,.14,.12,.92,'#5d6e65');
     box(x,3.40,z-3.77,.38,.16,.55,'#e1ddc2');
   }
-  for(const x of [85,232]) {
-    box(x,.07,118,127,.08,2.1,'#e1cfad');
-    for(let k=-4;k<=4;k++) {
-      tree(x+k*13,114.3,4.4+(k+4)%3,k+5);
-      if(k%2===0) box(x+k*13,.52,120.4,2.1,.55,.65,'#99704d');
-    }
-  }
+  promenade({triangle,box,solid,tree});
   countrysideDetails({tree,roll});
   villageRoads({triangle,box,solid,beam,tree,wheel});
   const grass=['#a5bb8c','#cdbb88','#a1bba4','#c4aa8f','#a3b9bb'];
@@ -178,4 +172,74 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
   }
   for(const mesh of meshes){mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);}
   return meshes.concat(imported);
+}
+
+// Две части аллеи выходят на тротуары трех поперечных улиц.
+function promenade({triangle,box,solid,tree}){
+  const axis=118,sidewalk=4.65;
+  const grove='#9cae79',edge='#c3ae91',paving='#e1c8a9',metal='#475951',wood='#a77650';
+  function seat(x,z,side){
+    for(const dx of [-.8,.8])box(x+dx,.41,z,.15,.44,.53,metal);
+    box(x,.65,z,2.25,.13,.61,wood);
+    box(x,.92,z+side*.26,2.25,.39,.11,wood);
+  }
+  function oval(x,z,rx,rz,y,color){
+    for(let i=0;i<32;i++){
+      const a=i*Math.PI/16,b=(i+1)*Math.PI/16;
+      triangle([x,y,z],[x+rx*Math.cos(b),y,z+rz*Math.sin(b)],[x+rx*Math.cos(a),y,z+rz*Math.sin(a)],color);
+    }
+  }
+  for(const [west,east,side] of [[12,158,-1],[158,304,1]]){
+    const start=west+sidewalk,end=east-sidewalk,center=(west+east)/2;
+    box(center,.045,axis,end-start,.07,15.2,grove);
+    // У площадки полотно слегка изгибается. Каменная кромка идет по тому же профилю.
+    const section=x=>{
+      const bend=Math.max(0,1-Math.abs(x-center)/38);
+      return axis-side*.95*bend*bend*(3-2*bend);
+    };
+    for(const [half,y,color] of [[2.24,.14,edge],[1.94,.152,paving]]){
+      for(let x=start;x<end;x+=2){
+        const nx=Math.min(end,x+2),z=section(x),nz=section(nx);
+        const a=[x,y,z-half],b=[x,y,z+half],c=[nx,y,nz+half],d=[nx,y,nz-half];
+        triangle(a,b,c,color);triangle(a,c,d,color);
+      }
+    }
+    const pocket=axis+side*2.7;
+    oval(center,pocket,9.1,4.7,.164,edge);
+    oval(center,pocket,8.75,4.38,.174,paving);
+    if(side<0){
+      const z=axis-4.9;
+      for(const dx of [-3.6,3.6])for(const dz of [-1.25,1.25])box(center+dx,1.69,z+dz,.22,3.04,.22,wood);
+      for(const dz of [-1.25,1.25])box(center,3.16,z+dz,8.2,.26,.23,wood);
+      for(let dx=-4;dx<=4;dx+=.8)box(center+dx,3.41,z,.24,.25,3.65,'#b89365');
+      seat(center-1.6,z,-1);seat(center+1.6,z,-1);
+    }else{
+      oval(center,pocket+2.25,3.25,1.45,.21,'#8e9b65');
+      tree(center,pocket+2.25,4.2,4,false,3.5);
+      seat(center-4.8,pocket+1.65,1);seat(center+4.8,pocket+1.65,1);
+    }
+    for(let i=0;i<11;i++){
+      const x=start+8+i*(end-start-16)/10;
+      for(const flank of [-1,1]){
+        if(flank===side && Math.abs(x-center)<12)continue;
+        const z=axis+flank*5.45,seed=i+(flank+1)*3;
+        tree(x,z,5.6+(i%3)*.65,seed,false,4.9+i%2*.8);
+        if(i%2===1){
+          const bedX=x+3.1;
+          oval(bedX,z,3.6,1.35,.105,'#879968');
+          for(let k=-1;k<=1;k++)tree(bedX+k*1.6,z,.82+(k+1)*.12,seed+k+1,false,1.65);
+        }
+      }
+      if(i%3===0){
+        const z=section(x)-side*2.7;
+        box(x,1.63,z,.14,2.98,.14,metal);
+        solid('trunk',x,3.23,z,.24,.44,.24,'#f3deaf');
+        box(x,3.48,z,.62,.12,.62,metal);
+      }
+    }
+  }
+  for(const x of [12,158,304]){
+    for(const side of [-1,1])box(x+side*3.97,.145,axis,1.36,.06,4.45,paving);
+    for(let dx=-2.7;dx<=2.71;dx+=.9)box(x+dx,.161,axis,.45,.04,3.95,'#eee8d6');
+  }
 }
