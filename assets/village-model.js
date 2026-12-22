@@ -65,8 +65,8 @@ export function buildVillage(scene, {world, plots, cards}, assignments) {
       solid('crown',x-size*.16,size*.7,z-size*.085,size*.24,size*.31,size*.25,greens[(seed+1)%greens.length],seed+.3);
     }
   }
-  const tile = ['#a05f48','#627476','#8b6957','#a66750','#647466','#796459'];
-  const plaster = ['#eadbc0','#eadfcb','#d0bfa1','#d9c6a9','#dfdac7'];
+  const tile = ['#a8442f','#315e70','#4e6354','#865437','#5b5267','#326a65','#843f4e','#475364','#a97837','#804d37','#466486'];
+  const plaster = ['#cf9b52','#dcbe93','#83a9b5','#a85a47','#c3d1ba','#e3c36a','#719e8d','#deaa90','#b6bacd','#9d795e','#bcc7a4','#c7aa91','#8dabb0'];
   const wood = '#99704d', woodLight = '#c69a68', glass = '#50717a', trim = '#ece4d0';
   function roof(x,z,w,d,y,pitch,kind,color,wall) {
     const l=x-w/2-.28, r=x+w/2+.28, f=z+d/2+.28, b=z-d/2-.28, top=y+pitch;
@@ -90,17 +90,32 @@ export function buildVillage(scene, {world, plots, cards}, assignments) {
       box(x,top+.035,z,.19,.15,d+.7,color);
     }
   }
-  function rafters(x,z,w,d,h,pitch) {
-    for (let i=0;i<=4;i++) {
-      const line=z-d/2+i*d/4;
-      for (const side of [-1,1]) {
-        const edge=x+side*w/2;
-        beam([edge,h+.3,line],[x,h+pitch+.3,line],.19,woodLight);
-      }
-      beam([x-w/2,h+.3,line],[x+w/2,h+.3,line],.18,wood);
+  function unfinishedRoof(x,z,w,d,h,pitch,kind,color) {
+    const eave=h+.45, low=z-d/2-.28, high=z+d/2+.28;
+    const left=x-w/2-.28, right=x+w/2+.28;
+    const hipSpan=Math.min(w*.28,d*.30);
+    function ridge(line){
+      if(kind==='flat') return [right,eave,line];
+      if(kind==='shed') return [right,eave+pitch,line];
+      const rise=kind==='hip'?Math.min(1,(line-low)/hipSpan,(high-line)/hipSpan):1;
+      return [x,eave+pitch*rise,line];
     }
-    for (const sign of [-1,1]) box(x+sign*w/2,h+.23,z,.23,.26,d+.3,wood);
-    box(x,h+pitch+.28,z,.19,.23,d+.4,wood);
+    for (let i=0;i<=4;i++) {
+      const line=low+i*(high-low)/4, apex=ridge(line);
+      beam([left,eave,line],apex,.20,woodLight);
+      if(apex[0]!==right) beam(apex,[right,eave,line],.20,woodLight);
+      if(kind!=='flat') beam([left,eave,line],[right,eave,line],.15,wood);
+    }
+    for (const edge of [left,right]) box(edge,eave,z,.22,.24,high-low,wood);
+    // Уложена половина покрытия, вторая половина остается открытой до приемки.
+    const half=z;
+    const breaks=kind==='hip'?[low,low+hipSpan,half]:[low,half];
+    for(let i=1;i<breaks.length;i++){
+      const a=breaks[i-1], b=breaks[i], ra=ridge(a), rb=ridge(b);
+      ra[1]+=.14;rb[1]+=.14;
+      face([left,eave+.14,a],[left,eave+.14,b],rb,ra,color);
+      if(ra[0]!==right) face(ra,rb,[right,eave+.14,b],[right,eave+.14,a],color);
+    }
   }
   function windowAt(x,y,z,side=false) {
     box(x,y,z,side?.22:1.75,1.52,side?1.75:.22,trim);
@@ -112,11 +127,11 @@ export function buildVillage(scene, {world, plots, cards}, assignments) {
     const x=(Math.min(...xs)+Math.max(...xs))/2, z=(Math.min(...zs)+Math.max(...zs))/2;
     const n=p.inwardSign, w=8.4+(p.id%4)*.65, d=9.4+(p.id%3)*.65;
     const floors=card?.floors ?? (p.id%2+1), h=floors===2?5.8:3.2;
-    const wall=plaster[p.id%plaster.length], top=tile[(p.id+p.row)%tile.length];
+    const wall=plaster[(p.id+2*p.row)%plaster.length], top=tile[(p.id+3*p.row)%tile.length];
     const f=z+n*d/2, level=.45, pitch=2.3;
     box(x,.24,z,w+.36,.40,d+.36,'#aa9f89');
     box(x,h/2+level,z,w,h,d,wall);
-    if(!accepted) rafters(x,z,w,d,h+.12,pitch);
+    if(!accepted) unfinishedRoof(x,z,w,d,h,pitch,card?.roof,top);
     else {
       const kind=card?.roof ?? ['gable','hip','shed'][p.id%3];
       roof(x,z,w,d,h+level,pitch,kind==='dual'?'gable':kind,top,wall);
@@ -188,10 +203,16 @@ export function buildVillage(scene, {world, plots, cards}, assignments) {
     tree(x,8.5+Math.sin(i)*2,5.4+(i%4)*.7,i,true);
     tree(x,231+Math.sin(i*2)*2,5.3+(i%3)*.8,i+4,i%3!==0);
   }
-  const grass=['#aebe8e','#b9c697','#aabb87','#bac59b','#b0c39b','#b9c893'];
+  const grass=['#a5bb8c','#cdbb88','#a1bba4','#c4aa8f','#a3b9bb'];
   for(const p of plots) {
     plotId=p.id;
-    lawn(p.polygon,grass[(p.id+p.row)%grass.length]);
+    lawn(p.polygon,grass[p.zone]);
+    const boundary=p.polygon.map(([x,y])=>[x,world.height-y]);
+    for(let i=0;i<boundary.length;i++){
+      const [x,z]=boundary[i], [endX,endZ]=boundary[(i+1)%boundary.length];
+      const dx=endX-x, dz=endZ-z;
+      solid('box',x+dx/2,.132,z+dz/2,Math.hypot(dx,dz),.048,.43,'#5e705b',-Math.atan2(dz,dx));
+    }
     if(p.tree) tree(p.tree[0],world.height-p.tree[1],5.7,p.id);
     if(!assignments.has(p.id) || !modelStatus.has(p.id)) continue;
     const accepted=modelStatus.get(p.id)==='accepted';
@@ -204,7 +225,6 @@ export function buildVillage(scene, {world, plots, cards}, assignments) {
     box(gate,.142,(Z(-3.1)+Z(walkEnd))/2,2.65,.07,walkEnd+3.1,'#d7c6a6');
     box((gate+centerX)/2,.145,Z(walkEnd),Math.abs(centerX-gate)+1,.07,1.3,'#d7c6a6');
     // У каждой изгороди остается разрыв напротив ворот из карточки участка.
-    const boundary=p.polygon.map(([x,y])=>[x,world.height-y]);
     for(let i=0;i<boundary.length;i++){
       const a=boundary[i], b=boundary[(i+1)%boundary.length];
       const hedge=(x1,z1,x2,z2)=>{

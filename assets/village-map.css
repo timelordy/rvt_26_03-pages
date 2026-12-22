@@ -17,9 +17,10 @@
 .vm-stage .vm-expand{right:14px;background:#fffcf4ee;border:1px solid #c5ccba}
 .vm-stage-actions button:hover,.vm-expand:hover,.vm-switch button:not([aria-pressed=true]):hover{background:#e2ead8}
 .vm-card button:focus-visible,.vm-card select:focus-visible,.vm-plan button:focus-visible,.vm-stage:focus-visible{outline:3px solid #af7134;outline-offset:-2px}
-.vm-pin,.vm-loading{position:absolute;pointer-events:none;background:#204c3c;color:#fff;padding:6px 10px;border-radius:7px;box-shadow:0 2px 6px #19352330;font:600 12px/1.2 system-ui,sans-serif}
-.vm-pin{transform:translate(-50%,-100%);white-space:nowrap}
-.vm-pin::after{content:'';position:absolute;top:100%;left:calc(50% - 4px);border:4px solid transparent;border-top-color:#204c3c}
+.vm-loading{position:absolute;pointer-events:none;background:#204c3c;color:#fff;padding:6px 10px;border-radius:7px;font:600 12px/1.2 system-ui,sans-serif}
+.vm-numbers{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.vm-number{position:absolute;top:0;left:0;min-width:18px;padding:1px 3px;text-align:center;border-radius:4px;border:1px solid #718268;background:#fbfaeaf2;color:#253f34;font:700 11px/1.15 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.vm-number.vm-current{background:#20503f;color:white;border-color:white;z-index:1}
 .vm-loading{left:50%;top:48%;transform:translate(-50%,-50%)}
 .vm-selection{padding:12px 18px 4px}
 .vm-selection label{display:flex;align-items:center;gap:8px;color:#40584b;font-size:13px;font-weight:650}
@@ -32,6 +33,7 @@
 .vm-expanded .vm-stage{flex:1;min-height:0;height:auto}
 @media(max-width:1100px){.vm-stage{height:clamp(420px,59vw,650px)}}
 @media(max-width:600px){
+  .vm-number{min-width:14px;padding:0 1px;border-radius:3px;font-size:9px}
   .vm-header{padding:12px}.vm-stage{height:clamp(320px,94vw,480px)}
   .vm-stage-actions{left:7px;bottom:8px}.vm-stage-actions button{min-width:33px;height:40px}
   .vm-stage .vm-expand{right:7px;bottom:8px;height:45px;padding:0 7px}

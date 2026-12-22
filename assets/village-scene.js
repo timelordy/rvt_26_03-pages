@@ -1,7 +1,7 @@
 import * as T from './vendor/three-orbit-0.180.js';
-import {buildVillage} from './village-model.js?v=submissions1';
+import {buildVillage} from './village-model.js?v=plots2';
 
-export function mountVillage(host, badge, data, assignments, onSelect, onFailure) {
+export function mountVillage(host, numbers, data, assignments, onSelect, onFailure) {
   const renderer = new T.WebGLRenderer({antialias:true, alpha:true, powerPreference:'low-power'});
   const canvas=renderer.domElement;
   canvas.setAttribute('aria-hidden','true');
@@ -41,16 +41,24 @@ export function mountVillage(host, badge, data, assignments, onSelect, onFailure
   controls.target.copy(center);
   camera.position.copy(center).addScaledVector(homeDirection,480);
   controls.update();
-  const pin=new T.Vector3();
-  let frame=0,disposed=false,selected=0;
+  const labels=data.plots.map(p=>({
+    element:numbers.querySelector('[data-plot-number="'+p.id+'"]'),
+    // Табличка на уличной стороне каждого участка, чуть внутри его контура.
+    anchor:new T.Vector3(p.origin[0]+p.width*.68,.55,D-p.origin[1]-p.inwardSign*4.2)
+  }));
+  const projected=new T.Vector3();
+  let frame=0,disposed=false;
   function draw(){
     frame=0;
     if(disposed) return;
     renderer.render(scene,camera);
-    const projected=pin.clone().project(camera);
-    const x=(projected.x+1)*host.clientWidth/2, y=(1-projected.y)*host.clientHeight/2;
-    badge.hidden=!selected || x<20 || x>host.clientWidth-20 || y<32 || y>host.clientHeight;
-    badge.style.left=x+'px';badge.style.top=y+'px';
+    const width=host.clientWidth,height=host.clientHeight;
+    for(const {element,anchor} of labels){
+      projected.copy(anchor).project(camera);
+      const x=(projected.x+1)*width/2,y=(1-projected.y)*height/2;
+      element.hidden=x<8||x>width-8||y<8||y>height-8;
+      if(!element.hidden) element.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)';
+    }
   }
   function redraw(){if(!frame&&!disposed) frame=requestAnimationFrame(draw);}
   controls.addEventListener('change',redraw);
@@ -80,7 +88,6 @@ export function mountVillage(host, badge, data, assignments, onSelect, onFailure
   function select(id,focus=false){
     const p=data.plots.find(plot=>plot.id===id);
     if(!p) return;
-    selected=id;
     const points=p.polygon.map(([x,y])=>new T.Vector3(x,1.05,D-y));
     const verts=[];
     for(let i=0;i<points.length;i++){
@@ -92,9 +99,7 @@ export function mountVillage(host, badge, data, assignments, onSelect, onFailure
     outline.geometry.dispose();outline.geometry=new T.BufferGeometry();
     outline.geometry.setAttribute('position',new T.Float32BufferAttribute(verts,3));
     const [x,y]=p.envelope[0],[x2,y2]=p.envelope[2];
-    pin.set((x+x2)/2,11,(D-(y+y2)/2));
-    badge.textContent='Участок '+id;
-    if(focus) moveTo(pin.clone().setY(1.5),Math.max(camera.zoom,2.7));
+    if(focus) moveTo(new T.Vector3((x+x2)/2,1.5,D-(y+y2)/2),Math.max(camera.zoom,2.7));
     redraw();
   }
   const ray=new T.Raycaster(), touches=new Set();

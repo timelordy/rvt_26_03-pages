@@ -8,7 +8,7 @@ export function createVillageMap(React, Plan, data) {
     const [unavailable,setUnavailable]=React.useState(false);
     const [expanded,setExpanded]=React.useState(false);
     const [loading,setLoading]=React.useState(true);
-    const host=React.useRef(null), badge=React.useRef(null), scene=React.useRef(null);
+    const host=React.useRef(null), numbers=React.useRef(null), scene=React.useRef(null);
     const latest=React.useRef(props), expandButton=React.useRef(null);
     latest.current=props;
     React.useEffect(()=>{
@@ -19,9 +19,9 @@ export function createVillageMap(React, Plan, data) {
         if(!active)return;
         setUnavailable(true);setMode('plan');setExpanded(false);
       }
-      import('./village-scene.js?v=submissions1').then(({mountVillage})=>{
+      import('./village-scene.js?v=plots2').then(({mountVillage})=>{
         if(!active)return;
-        scene.current=mountVillage(host.current,badge.current,data,latest.current.assignmentsByPlot,
+        scene.current=mountVillage(host.current,numbers.current,data,latest.current.assignmentsByPlot,
           id=>latest.current.onSelect(id),fallback);
         scene.current.select(latest.current.selectedId);setLoading(false);
       }).catch(fallback);
@@ -62,7 +62,9 @@ export function createVillageMap(React, Plan, data) {
       h('header',{className:'vm-header'},h('h1',null,'Макет поселка'),toggle),
       h('div',{className:'vm-stage',ref:host,tabIndex:0,role:'region','aria-label':'Вращаемая карта поселка',
         'aria-describedby':'vm-help',onKeyDown:keyboard},
-        h('span',{className:'vm-pin',ref:badge,hidden:true}),
+        h('div',{className:'vm-numbers',ref:numbers,'aria-hidden':true},
+          data.plots.map(p=>h('span',{key:p.id,'data-plot-number':p.id,
+            className:'vm-number'+(p.id===plot.id?' vm-current':'')},p.id))),
         loading&&h('span',{className:'vm-loading',role:'status'},'Загрузка макета…'),
         h('div',{className:'vm-stage-actions'},
           button('↶','Повернуть влево',()=>scene.current?.rotate(-Math.PI/8)),
@@ -83,6 +85,6 @@ export function createVillageMap(React, Plan, data) {
         h('button',{type:'button',className:'primary-action',onClick:()=>{
           setExpanded(false); props.onOpenAssignment();
         }},assigned?.cardId?'Открыть задание':'Открыть участок')),
-      h('p',{id:'vm-help',className:'vm-help'},'Модели получены по '+received+' из '+props.assignmentsByPlot.size+' закрепленных участков. Дом с открытыми стропилами означает, что модель прислали. Крыша появляется после приемки.'));
+      h('p',{id:'vm-help',className:'vm-help'},'На карте '+data.plots.length+' участков. Модели получены по '+received+' из '+props.assignmentsByPlot.size+' закрепленных участков. Открытые стропила означают, что работа еще на проверке.'));
   };
 }
