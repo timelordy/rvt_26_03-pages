@@ -29,6 +29,7 @@
 .vm-selection button{font-family:inherit;border:0;cursor:pointer}
 .vm-status{flex:1;color:#40584b;font-size:13px}
 .vm-help{margin:5px 18px 14px;color:#5a685c;font-size:12px;line-height:1.45}
+.vm-touch-help{display:none}
 .vm-plan{min-width:0}.vm-plan-tools{justify-content:flex-end;margin-bottom:7px;font-size:13px}
 .vm-expanded{position:fixed!important;inset:8px;z-index:1000;display:flex;flex-direction:column;border-radius:16px}
 .vm-expanded .vm-stage{flex:1;min-height:0;height:auto}
@@ -42,4 +43,27 @@
   .vm-selection{padding:10px 10px 3px;flex-wrap:wrap;gap:6px}
   .vm-selection label{gap:4px}.vm-selection select{min-width:0;max-width:155px}
   .vm-help{margin:5px 10px 10px}.vm-expanded{inset:3px}
+}
+@media(pointer:coarse){
+  .vm-touch-help{display:inline}
+  .vm-card:not(.vm-expanded) .vm-stage canvas{touch-action:pan-y!important}
+  .vm-expanded .vm-stage canvas{touch-action:none!important}
+  .vm-close .vm-number{font-size:12px;padding:2px 4px}
+  .vm-close .vm-number::after{content:"";position:absolute;inset:50% auto auto 50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+}
+@media(max-width:600px),(pointer:coarse) and (max-height:520px){
+  .vm-header{gap:6px;flex-wrap:wrap}
+  .vm-stage-actions{left:8px;bottom:8px}
+  .vm-stage-actions button,.vm-stage .vm-expand,.vm-switch button,.vm-selection button{min-width:44px;min-height:44px}
+  .vm-stage .vm-expand{top:8px;right:8px;bottom:auto;padding:0 12px}
+  .vm-selection label{flex:1 1 100%;min-width:0}
+  .vm-selection select{flex:1;min-width:0;max-width:none;min-height:44px;font-size:16px}
+  .vm-expanded{inset:0;box-sizing:border-box;width:100%;height:100vh;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);border-radius:0}
+  .vm-expanded .vm-stage{flex:1 1 0}
+  .vm-expanded .vm-header h1{font-size:19px}
+}
+@media(pointer:coarse) and (max-height:520px){
+  .vm-expanded .vm-help{display:none}
+  .vm-expanded .vm-header,.vm-expanded .vm-selection{padding:3px 8px}
+  .vm-expanded .vm-selection label{flex:0 1 45%}
 }

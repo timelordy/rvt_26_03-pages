@@ -1,5 +1,5 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {brookX} from './village-roads.js?v=gardenlight1';
+import {brookX} from './village-roads.js?v=detailview1';
 
 // Используем одни и те же изгибы для берегов, колеи и объектов вдоль них.
 const brook='-48.0 + 19.0*sin(z*.014) + 8.0*sin(z*.034+.5)';

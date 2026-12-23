@@ -1,8 +1,8 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
 import {modelAnchors} from './revit-models.js?v=plots18-39';
 import {yards} from './yard-layouts.js?v=plots18-39';
-import {countrysideDetails} from './village-field.js?v=gardenlight1';
-import {villageRoads} from './village-roads.js?v=gardenlight1';
+import {countrysideDetails} from './village-field.js?v=detailview1';
+import {villageRoads} from './village-roads.js?v=detailview1';
 import {paintLawn} from './village-grass.js';
 import {scaffolding,constructionSite,albertGarden} from './village-yards.js?v=gardenlight1';
 
@@ -98,13 +98,6 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
       transform.scale.set(1.116,.065,1.116);instance('roll','#9d8053');
     }
   }
-  function wheel(x,y,z,radius,width,heading){
-    transform.position.set(x,y,z);
-    transform.rotation.set(Math.PI/2,-heading,0,'YXZ');
-    transform.scale.set(radius,width,radius);
-    instance('roll','#424a47');
-    transform.rotation.order='XYZ';
-  }
   for(const z of [63,171]) {
     box(158,.041,z,300,.07,10.3,'#e1d7c6');
     box(158,.089,z,300,.045,7.3,'#778694');
@@ -123,7 +116,7 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
   }
   promenade({triangle,box,solid,tree,beam});
   countrysideDetails({tree,roll});
-  villageRoads({triangle,box,solid,beam,tree,wheel});
+  villageRoads({triangle,box,solid,beam,tree});
   const grass=['#94be68','#acd17d','#8ebe78','#a6c970','#85bb80'];
   const draw={box,solid,tree,beam};
   const imported=[];

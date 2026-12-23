@@ -61,7 +61,7 @@ export function createVillageFocus(renderer,world){
   return {
     resize(width,height){
       const ratio=renderer.getPixelRatio();
-      const samples=width*height*ratio*ratio<2700000?Math.min(2,renderer.capabilities.maxSamples):0;
+      const samples=Math.min(width*height*ratio*ratio<1400000?4:2,renderer.capabilities.maxSamples);
       if(buffer.samples!==samples){buffer.dispose();buffer.samples=samples;}
       buffer.setSize(Math.max(1,Math.floor(width*ratio)),Math.max(1,Math.floor(height*ratio)));
       uniforms.texel.value.set(1/buffer.width,1/buffer.height);

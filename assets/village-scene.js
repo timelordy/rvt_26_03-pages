@@ -1,9 +1,10 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {buildVillage} from './village-model.js?v=gardenlight1';
-import {createField} from './village-field.js?v=gardenlight1';
-import {createVillageFocus} from './village-focus.js?v=gardenlight1';
+import {buildVillage} from './village-model.js?v=detailview1';
+import {createField} from './village-field.js?v=detailview1';
+import {createVillageFocus} from './village-focus.js?v=detailview1';
 import {paintLawn} from './village-grass.js';
 import {finishHouseSurface} from './village-surfaces.js';
+import {createCloseViews} from './village-close.js';
 import {yards} from './yard-layouts.js?v=plots18-39';
 import {modelStatus} from './model-status.js?v=plots18-39';
 import {modelAnchors,residentialBounds} from './revit-models.js?v=plots18-39';
@@ -59,7 +60,6 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   const canvas=renderer.domElement;
   canvas.setAttribute('aria-hidden','true');
   host.prepend(canvas);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate=false;
@@ -115,6 +115,9 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
     }
   }
   let frame=0,disposed=false,flight=null,framedId=null;
+  const closeViews=createCloseViews(houses,gardens,finishMaterials,()=>{
+    renderer.shadowMap.needsUpdate=true;redraw();
+  });
   function stopFlight(){flight=null;framedId=null;}
   controls.addEventListener('start',stopFlight);
   function draw(now){
@@ -127,8 +130,10 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
       if(t>=1)flight=null;
     }
     fitField(camera,controls.target);
-    focus.render(scene,camera);
     const width=host.clientWidth,height=host.clientHeight;
+    if(!flight)closeViews.update(camera,width,height);
+    focus.render(scene,camera);
+    host.classList.toggle('vm-close',width*camera.zoom/(camera.right-camera.left)>=6);
     const detail=T.MathUtils.clamp((camera.zoom-1)/.8,0,1);
     const distant=camera.zoom<.85, occupied=[];
     const order=distant && selectedLabel ? [selectedLabel,...labels.filter(label=>label!==selectedLabel)] : labels;
@@ -158,6 +163,7 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
     const half=Math.max(h,v)*(width<600 ? .526 : .575);
     camera.left=-half*aspect;camera.right=half*aspect;
     camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2,Math.sqrt(2600000/(width*height))));
     renderer.setSize(width,height,false);
     focus.resize(width,height);
     if(framedId!==null)frameTarget(framedId,false);
@@ -220,12 +226,16 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
     if(Math.hypot(e.clientX-click.x,e.clientY-click.y)>5)return;
     const rect=canvas.getBoundingClientRect();
     ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera);
-    const hit=ray.intersectObjects(meshes,false)[0];
+    const hit=ray.intersectObjects(closeViews.pickable(meshes),false)[0];
     const id=hit && hit.object.userData.plotAt(hit);
     if(id) {select(id,true);onSelect(id);}
   }
   function cancel(e){touches.delete(e.pointerId);start=null;}
   function contextLost(e){e.preventDefault();onFailure();}
+  function touchMode(e){
+    if(e.pointerType==='touch')controls.touches.ONE=host.closest('.vm-expanded')?T.TOUCH.ROTATE:-1;
+  }
+  canvas.addEventListener('pointerdown',touchMode,true);
   canvas.addEventListener('pointerdown',down);
   canvas.addEventListener('pointermove',move);
   canvas.addEventListener('pointerup',up);
@@ -245,7 +255,8 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
     select, reset, rotate,
     zoom(factor){stopFlight();moveTo(controls.target.clone(),camera.zoom*factor);},
     destroy(){
-      disposed=true;cancelAnimationFrame(frame);resizer.disconnect();
+      disposed=true;cancelAnimationFrame(frame);resizer.disconnect();closeViews.dispose();
+      canvas.removeEventListener('pointerdown',touchMode,true);
       canvas.removeEventListener('webglcontextlost',contextLost);
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);
       canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',cancel);

@@ -3,7 +3,7 @@ import * as T from './vendor/three-orbit-0.180.js?v=roads1';
 export const brookX=z=>-48+19*Math.sin(z*.014)+8*Math.sin(z*.034+.5);
 export const highwayX=z=>386+23*Math.sin(z*.010)+14*Math.sin(z*.024-.5);
 
-export function villageRoads({triangle,box,solid,beam,tree,wheel}){
+export function villageRoads({triangle,box,solid,beam,tree}){
   const bridgeX=brookX(63);
   const deckHeight=x=>.1+.94*(1-T.MathUtils.smoothstep(Math.abs(x-bridgeX),8,22));
   function road(points,width,{dirt=false,line=false,elevation=()=>.10}={}){
@@ -136,33 +136,5 @@ export function villageRoads({triangle,box,solid,beam,tree,wheel}){
   // Группы посадок подчеркивают развилки и оставляют открытым вид на поселок.
   for(const [x,z,n] of [[48,-7,4],[211,-10,3],[59,248,4],[246,248,3],[-87,52,4],[350,155,3],[427,262,3]]){
     for(let i=0;i<n;i++)tree(x+i*5.6,z+Math.sin(i*2)*2.1,4.1+(i%3)*1.1,i+4,false);
-  }
-  function vehicle(x,z,angle,length,color,bus=false){
-    const c=Math.cos(angle),s=Math.sin(angle);
-    const place=(u,v)=>[x+c*u-s*v,z+s*u+c*v];
-    const part=(u,y,v,w,h,d,tint)=>{
-      const [px,pz]=place(u,v);
-      solid('box',px,y,pz,w,h,d,tint,-angle);
-    };
-    const width=bus?2.45:1.9;
-    part(0,.84,0,length,.95,width,color);
-    part(bus?0:-.12,1.52,0,length*(bus ? .97 : .66),bus?1.06:.68,width*.94,'#627b82');
-    part(bus?0:-.12,bus?2.11:1.92,0,length*(bus ? .99 : .67),.13,width*.99,color);
-    if(bus)for(let i=-2;i<=2;i++)part(i*length/6,1.52,0,.12,1.06,width*.96,color);
-    for(const u of [-length*.31,length*.31])for(const v of [-width*.48,width*.48]){
-      const [px,pz]=place(u,v);wheel(px,.43,pz,.43,.20,angle);
-    }
-  }
-  vehicle(338,166.4,.01,8.5,'#50766c',true);
-  vehicle(74,64.7,0,4.35,'#e28b73');
-  vehicle(201,61.3,Math.PI,4.6,'#68aaa7');
-  vehicle(118,169.3,Math.PI,4.3,'#eac56c');
-  vehicle(263,172.7,0,4.55,'#789ebe');
-  vehicle(-60,64.7,.01,4.3,'#b4b6a7');
-  vehicle(125,238.4,.03,4.1,'#9b6b57');
-  vehicle(52,-12,.15,4.9,'#d4d0bd');
-  for(const [z,direction,tint] of [[-60,1,'#b9b6a6'],[64,-1,'#6b8791'],[224,1,'#a67462']]){
-    const slope=.23*Math.cos(z*.010)+.336*Math.cos(z*.024-.5);
-    vehicle(highwayX(z)-2*direction,z,Math.atan2(1,slope)+(direction<0?Math.PI:0),4.6,tint);
   }
 }
