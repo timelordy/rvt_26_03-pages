@@ -38,7 +38,7 @@ async function loadGeometry(ids,kind,signal) {
   const loader = new T.GLTFLoader();
   const entries = await Promise.all(ids.map(async id => {
     const url = new URL('./revit/'+kind+'-' + String(id).padStart(2,'0') + '.glb', import.meta.url);
-    url.searchParams.set('v',kind==='yard'?'house1':'skyglass1');
+    url.searchParams.set('v',kind==='yard'?'house1':id===16?'roof16a':'skyglass1');
     const response = await fetch(url, {signal});
     if (!response.ok) throw new Error('Не удалось загрузить модель участка ' + id);
     const gltf = await loader.parseAsync(await response.arrayBuffer(), '');
