@@ -32,12 +32,22 @@ export function scaffolding({box,beam}, x, z, alongZ, length, eaves) {
 }
 
 export function constructionSite(draw, x, z) {
-  const {box}=draw;
+  const {box,solid,beam}=draw;
   box(x,.15,z,9.3,.09,7.8,'#b3a68e');
   for(const dz of [-2.7,2.7])box(x,.32,z+dz,6.8,.34,.34,'#c8c0af');
   for(const dx of [-3.23,3.23])box(x+dx,.32,z,.34,.34,5.4,'#c8c0af');
   scaffolding(draw,x,z-3.13,false,6.7,4.2);
-  for(let i=0;i<4;i++)box(x+1.5,.27+i*.15,z+1.3,2.8,.12,.87,'#ab855a');
+  for(let i=0;i<4;i++)for(let j=0;j<3;j++)
+    box(x+1.5+i%2*.10,.27+i*.15,z+.99+j*.31,2.8,.12,.27,i%2?'#d0a578':'#b7885e');
+  for(const dx of [-.9,.9])box(x+1.55+dx,.51,z+1.31,.10,.65,.95,'#596d75');
+  const bx=x-2.2,bz=z+1.1;
+  solid('crown',bx,.65,bz,.64,.31,.40,'#5a9390');
+  solid('crown',bx,.83,bz,.55,.13,.33,'#b3a087');
+  solid('crown',bx+.55,.34,bz,.26,.26,.095,'#454e52');
+  for(const side of [-.26,.26]){
+    beam([bx+.52,.35,bz+side*.4],[bx-.92,.82,bz+side],.085,'#79755d');
+    beam([bx-.46,.18,bz+side],[bx-.29,.68,bz+side],.08,'#64757b');
+  }
 }
 
 // Схема участка 16. Координаты въезда из задания, положение наружной двери из IFC.

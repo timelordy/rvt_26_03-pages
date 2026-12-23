@@ -8,7 +8,7 @@ export function createVillageFocus(renderer,world){
     picture:{value:buffer.texture},depthMap:{value:buffer.depthTexture},
     projectionInverse:{value:null},cameraWorld:{value:null},
     townCenter:{value:new T.Vector2(world.width/2,world.height/2)},
-    radiusUV:{value:new T.Vector2()}
+    radiusUV:{value:new T.Vector2()},texel:{value:new T.Vector2()},depthSpan:{value:1}
   };
   const material=new T.ShaderMaterial({
     uniforms,depthTest:false,depthWrite:false,toneMapped:false,
@@ -20,7 +20,13 @@ export function createVillageFocus(renderer,world){
       varying vec2 coord;
       uniform sampler2D picture,depthMap;
       uniform mat4 projectionInverse,cameraWorld;
-      uniform vec2 townCenter,radiusUV;
+      uniform vec2 townCenter,radiusUV,texel;
+      uniform float depthSpan;
+      float contact(vec2 offset,float depth,vec2 slope){
+        float sampleZ=texture2D(depthMap,coord+offset*texel).r;
+        float delta=(depth+dot(slope,offset)-sampleZ)*depthSpan;
+        return smoothstep(.045,.35,delta)*(1.-smoothstep(1.7,5.5,delta));
+      }
       void main(){
         float depth=texture2D(depthMap,coord).r;
         vec4 view=projectionInverse*vec4(coord*2.-1.,depth*2.-1.,1.);
@@ -28,6 +34,7 @@ export function createVillageFocus(renderer,world){
         vec2 outside=max(abs(ground-townCenter)-(townCenter-vec2(4.,6.)),0.);
         float blur=smoothstep(1.,64.,length(outside));
         vec3 color=texture2D(picture,coord).rgb;
+        vec2 slope=clamp(vec2(dFdx(depth),dFdy(depth)),vec2(-.3/depthSpan),vec2(.3/depthSpan));
         if(blur>.01){
           vec2 radius=radiusUV*blur;
           vec3 sum=color*2.;
@@ -38,6 +45,10 @@ export function createVillageFocus(renderer,world){
             sum+=texture2D(picture,coord+offset).rgb*(1.-.55*t);
           }
           color=sum/13.6;
+        }else{
+          float crease=(contact(vec2(2.,1.),depth,slope)+contact(vec2(-1.,2.),depth,slope)
+            +contact(vec2(-2.,-1.),depth,slope)+contact(vec2(1.,-2.),depth,slope))*.25;
+          color*=mix(vec3(1.),vec3(.69,.75,.83),crease);
         }
         gl_FragColor=vec4(color,1.);
         #include <colorspace_fragment>
@@ -53,12 +64,14 @@ export function createVillageFocus(renderer,world){
       const samples=width*height*ratio*ratio<2700000?Math.min(2,renderer.capabilities.maxSamples):0;
       if(buffer.samples!==samples){buffer.dispose();buffer.samples=samples;}
       buffer.setSize(Math.max(1,Math.floor(width*ratio)),Math.max(1,Math.floor(height*ratio)));
+      uniforms.texel.value.set(1/buffer.width,1/buffer.height);
       const radius=width<600?3.7:5.8;
       uniforms.radiusUV.value.set(radius/width,radius/height);
     },
     render(scene,camera){
       uniforms.projectionInverse.value=camera.projectionMatrixInverse;
       uniforms.cameraWorld.value=camera.matrixWorld;
+      uniforms.depthSpan.value=camera.far-camera.near;
       renderer.setRenderTarget(buffer);renderer.render(scene,camera);
       renderer.setRenderTarget(null);renderer.render(screen,camera2D);
     },

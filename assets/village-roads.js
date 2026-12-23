@@ -22,7 +22,7 @@ export function villageRoads({triangle,box,solid,beam,tree,wheel}){
     for(let i=0;i<steps;i++){
       const half=width/2;
       band(i,-half-.85,half+.85,-.045,dirt?'#aca484':'#bbb49e');
-      band(i,-half,half,0,dirt?'#c8b797':'#878b86');
+      band(i,-half,half,0,dirt?'#cbb794':'#778694');
       if(line && i%4===0)band(i,-.10,.10,.018,'#e4dfc5');
       if(dirt){
         for(const offset of [-width*.25,width*.25])band(i,offset-.24,offset+.24,.012,'#dac8a6');
@@ -154,6 +154,10 @@ export function villageRoads({triangle,box,solid,beam,tree,wheel}){
     }
   }
   vehicle(338,166.4,.01,8.5,'#50766c',true);
+  vehicle(74,64.7,0,4.35,'#e28b73');
+  vehicle(201,61.3,Math.PI,4.6,'#68aaa7');
+  vehicle(118,169.3,Math.PI,4.3,'#eac56c');
+  vehicle(263,172.7,0,4.55,'#789ebe');
   vehicle(-60,64.7,.01,4.3,'#b4b6a7');
   vehicle(125,238.4,.03,4.1,'#9b6b57');
   vehicle(52,-12,.15,4.9,'#d4d0bd');

@@ -1,5 +1,5 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {brookX} from './village-roads.js';
+import {brookX} from './village-roads.js?v=gardenlight1';
 
 // Используем одни и те же изгибы для берегов, колеи и объектов вдоль них.
 const brook='-48.0 + 19.0*sin(z*.014) + 8.0*sin(z*.034+.5)';
@@ -29,10 +29,10 @@ const fieldFunctions=`
     vec2 grid=vec2(farm.x/width+shift,v);
     vec2 cell=floor(grid), f=fract(grid);
     float seed=fieldHash(cell);
-    vec3 sage=vec3(.61,.67,.47), wheat=vec3(.80,.73,.52), meadow=vec3(.67,.73,.52);
+    vec3 sage=vec3(.46,.69,.43), wheat=vec3(.85,.76,.49), meadow=vec3(.57,.74,.43);
     vec3 crop=mix(sage,wheat,smoothstep(.24,.76,seed));
-    if(seed<.25)crop=mix(vec3(.52,.63,.45),sage,seed*4.);
-    if(seed>.92)crop=vec3(.72,.65,.52);
+    if(seed<.25)crop=mix(vec3(.39,.65,.46),sage,seed*4.);
+    if(seed>.92)crop=vec3(.68,.75,.49);
     // У въезда с востока лежит скошенное поле с рулонами.
     if(cell.x==3.0 && cell.y==0.0)crop=wheat;
     float angle=seed>.48?.28:1.28;
@@ -40,14 +40,14 @@ const fieldFunctions=`
     vec2 margin=min(f,1.-f)*vec2(width,94.);
     float rim=min(margin.x,margin.y);
     crop+=mix(.012*stripe(rim*3.1),.012*stripe(rows*2.7)+.008*stripe(rows*.49),smoothstep(3.,7.,rim));
-    crop=mix(vec3(.63,.69,.49),crop,smoothstep(.2,2.4,rim));
+    crop=mix(vec3(.54,.70,.42),crop,smoothstep(.2,2.4,rim));
     vec2 outside=max(abs(p-vec2(162.5,120.))-vec2(148.,98.),0.);
     float apron=smoothstep(0.,28.,length(outside)+5.*sin(p.x*.04)*sin(p.y*.035));
     vec3 color=mix(meadow,crop,apron);
     float water=abs(p.x-brookX(p.y)), channel=2.3+.6*sin(p.y*.028);
     color=mix(color,vec3(.56,.66,.45),1.-smoothstep(channel+1.,channel+11.,water));
     color=mix(color,vec3(.74,.72,.56),1.-smoothstep(channel,channel+1.6,water));
-    color=mix(color,vec3(.48,.65,.63)+.014*stripe(p.y*1.6+p.x*.15),1.-smoothstep(channel-.35,channel+.25,water));
+    color=mix(color,vec3(.38,.72,.74)+.020*stripe(p.y*1.6+p.x*.15),1.-smoothstep(channel-.35,channel+.25,water));
     float road=abs(p.y-laneZ(p.x)),start=smoothstep(-1.,1.,p.x-highwayX(180.));
     color=mix(color,vec3(.76,.71,.56),start*(1.-smoothstep(2.1,3.05,road)));
     color=mix(color,vec3(.86,.80,.65),start*(1.-smoothstep(.19,.62,abs(road-1.08))));

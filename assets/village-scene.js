@@ -1,10 +1,37 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {buildVillage} from './village-model.js?v=plots18-39';
-import {createField} from './village-field.js?v=roads1';
-import {createVillageFocus} from './village-focus.js';
+import {buildVillage} from './village-model.js?v=gardenlight1';
+import {createField} from './village-field.js?v=gardenlight1';
+import {createVillageFocus} from './village-focus.js?v=gardenlight1';
+import {paintLawn} from './village-grass.js';
+import {finishHouseSurface} from './village-surfaces.js';
 import {yards} from './yard-layouts.js?v=plots18-39';
 import {modelStatus} from './model-status.js?v=plots18-39';
 import {modelAnchors,residentialBounds} from './revit-models.js?v=plots18-39';
+
+function finishMaterials(root,kind){
+  const seen=new Set(),hsl={};
+  root.traverse(part=>{
+    if(!part.isMesh)return;
+    for(const mat of [].concat(part.material)){
+      if(seen.has(mat)||!mat.color)continue;
+      seen.add(mat);
+      mat.color.getHSL(hsl,T.SRGBColorSpace);
+      const {h,s,l}=hsl;
+      // Тон исходной отделки сохраняется. Темные детали получают цвет теней.
+      const neutral=s<.10,green=h>.20&&h<.45&&s>.35;
+      const hue=neutral?(l<.58?.585:.115):green?T.MathUtils.lerp(h,.255,.40):h;
+      const saturation=neutral?(l<.58?.14:.12):Math.min(green?.59:.78,s*1.08+.045);
+      mat.color.setHSL(hue,saturation,.115+l*.81,T.SRGBColorSpace);
+      mat.roughness=.84;
+      if(green&&kind==='yard'&&!mat.transparent)paintLawn(mat);
+      if(kind==='plot')finishHouseSurface(mat);
+      if(mat.transparent&&mat.opacity<.85){
+        mat.color.lerp(new T.Color('#83cddd'),.38);
+        mat.roughness=.32;
+      }
+    }
+  });
+}
 
 async function loadGeometry(ids,kind,signal) {
   const loader = new T.GLTFLoader();
@@ -14,6 +41,7 @@ async function loadGeometry(ids,kind,signal) {
     const response = await fetch(url, {signal});
     if (!response.ok) throw new Error('Не удалось загрузить модель участка ' + id);
     const gltf = await loader.parseAsync(await response.arrayBuffer(), '');
+    finishMaterials(gltf.scene,kind);
     return [id, gltf.scene];
   }));
   return new Map(entries);
@@ -37,11 +65,11 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   renderer.shadowMap.autoUpdate=false;
   renderer.shadowMap.needsUpdate=true;
   const scene=new T.Scene();
-  scene.add(new T.HemisphereLight('#fff8e6','#9a9a82',1.72));
+  scene.add(new T.HemisphereLight('#daeefd','#988b91',1.86));
   const {width:W,height:D}=data.world;
   const center=new T.Vector3(W/2,1.5,D/2);
-  const sun=new T.DirectionalLight('#fff3dc',2.45);
-  sun.position.copy(center).add(new T.Vector3(-95,170,75));
+  const sun=new T.DirectionalLight('#fff1ce',2.35);
+  sun.position.copy(center).add(new T.Vector3(-116,155,90));
   sun.target.position.copy(center);
   sun.castShadow=true;
   sun.shadow.mapSize.set(2048,2048);
@@ -53,7 +81,7 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   const meshes=buildVillage(scene,data,houses,assignments,gardens);
   const fitField=createField(scene);
   const focus=createVillageFocus(renderer,data.world);
-  const outline=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:'#135644',side:T.DoubleSide}));
+  const outline=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:'#25756c',side:T.DoubleSide}));
   scene.add(outline);
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,1700);
   const controls=new T.OrbitControls(camera,canvas);
@@ -61,7 +89,7 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   controls.minZoom=.48;controls.maxZoom=100;
   controls.enableDamping=false;controls.zoomToCursor=true;controls.screenSpacePanning=false;
   controls.rotateSpeed=.65;controls.panSpeed=.8;
-  const homeDirection=new T.Vector3(.29,.98,1.28).normalize();
+  const homeDirection=new T.Vector3(.67,1.04,1.22).normalize();
   controls.target.copy(center);
   camera.position.copy(center).addScaledVector(homeDirection,480);
   controls.update();
