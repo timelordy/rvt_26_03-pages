@@ -22,7 +22,7 @@ export function createVillageMap(React, Plan, data) {
         if(!active)return;
         setUnavailable(true);setMode('plan');setExpanded(false);
       }
-      import('./village-scene.js?v=detailview1').then(async ({loadHouses,loadYards,mountVillage})=>{
+      import('./village-scene.js?v=skyglass1').then(async ({loadHouses,loadYards,mountVillage})=>{
         if(!active)return;
         const assignments=latest.current.assignmentsByPlot;
         const [houses,gardens]=await Promise.all([loadHouses(assignments,request.signal),loadYards(assignments,request.signal)]);

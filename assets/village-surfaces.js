@@ -1,6 +1,11 @@
 // Координаты в метрах позволяют показать детали при приближении с любой стороны.
 export function finishHouseSurface(material){
-  const glass=material.transparent&&material.opacity<.85;
+  const pane=material.name==='FacadeGlass';
+  if(pane){
+    material.color.set('#85b9d1');
+    material.roughness=.46;
+  }
+  const glass=pane||(material.transparent&&material.opacity<.85);
   material.customProgramCacheKey=()=>glass?'sky-glass':'painted-house';
   material.onBeforeCompile=shader=>{
     shader.vertexShader='varying vec3 surfacePoint;\n'+shader.vertexShader.replace('#include <project_vertex>',

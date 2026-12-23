@@ -41,9 +41,11 @@ export function createCloseViews(houses,gardens,finishMaterials,changed){
     const {signal}=job.controller;
     if(signal.aborted)return;
     try{
+      const url=new URL('./revit/close/'+layer.key+'.glb',import.meta.url);
+      if(layer.kind==='plot')url.searchParams.set('v','skyglass1');
       const [{MeshoptDecoder},response]=await Promise.all([
         import('./vendor/meshopt-decoder.js'),
-        fetch(new URL('./revit/close/'+layer.key+'.glb',import.meta.url),{signal})
+        fetch(url,{signal})
       ]);
       if(!response.ok)throw Error(String(response.status));
       const bytes=await response.arrayBuffer();

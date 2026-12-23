@@ -3,8 +3,8 @@ import {buildVillage} from './village-model.js?v=detailview1';
 import {createField} from './village-field.js?v=detailview1';
 import {createVillageFocus} from './village-focus.js?v=detailview1';
 import {paintLawn} from './village-grass.js';
-import {finishHouseSurface} from './village-surfaces.js';
-import {createCloseViews} from './village-close.js';
+import {finishHouseSurface} from './village-surfaces.js?v=skyglass1';
+import {createCloseViews} from './village-close.js?v=skyglass1';
 import {yards} from './yard-layouts.js?v=plots18-39';
 import {modelStatus} from './model-status.js?v=plots18-39';
 import {modelAnchors,residentialBounds} from './revit-models.js?v=plots18-39';
@@ -38,7 +38,7 @@ async function loadGeometry(ids,kind,signal) {
   const loader = new T.GLTFLoader();
   const entries = await Promise.all(ids.map(async id => {
     const url = new URL('./revit/'+kind+'-' + String(id).padStart(2,'0') + '.glb', import.meta.url);
-    if(kind==='yard')url.searchParams.set('v','house1');
+    url.searchParams.set('v',kind==='yard'?'house1':'skyglass1');
     const response = await fetch(url, {signal});
     if (!response.ok) throw new Error('Не удалось загрузить модель участка ' + id);
     const gltf = await loader.parseAsync(await response.arrayBuffer(), '');
