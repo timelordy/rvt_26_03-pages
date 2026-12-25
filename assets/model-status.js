@@ -12,6 +12,7 @@ export const modelStatus = new Map([
   [30, "received"],
   [31, "received"],
   [35, "received"],
+  [37, "received"],
   [39, "received"]
 ]);
 

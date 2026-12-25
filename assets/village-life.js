@@ -1,5 +1,5 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {modelStatus} from './model-status.js?v=keys1';
+import {modelStatus} from './model-status.js?v=homes2';
 
 // На макете всегда 21 июня в Казани. Время берем с часов устройства в UTC.
 // Для 21 июня по формулам NOAA склонение ≈ 23,45°, поправка времени ≈ −1,33 минуты.
