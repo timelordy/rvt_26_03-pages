@@ -10,6 +10,7 @@ export const residentialBounds = new Map([
 ]);
 
 // При общей перевыгрузке меняем версию одновременно для обзора, приближения и миниатюр.
-export function modelVersion(){
+export function modelVersion(id,kind){
+  if(id===4||(id===26||id===39)&&(kind==='yard'||kind==='close-yard'))return 'lawn2';
   return 'revitRGB1';
 }

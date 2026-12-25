@@ -1,5 +1,5 @@
 import {modelStatus,siteState,stageLabels} from './model-status.js?v=life1';
-import {modelAnchors} from './revit-models.js?v=revitRGB1';
+import {modelAnchors} from './revit-models.js?v=lawn2';
 
 export function createVillageMap(React,data) {
   const h=React.createElement;
@@ -38,7 +38,7 @@ export function createVillageMap(React,data) {
         if(!active)return;
         setUnavailable(true);setExpanded(false);
       }
-      import('./village-scene.js?v=revitRGB1').then(async ({loadHouses,loadYards,mountVillage})=>{
+      import('./village-scene.js?v=lawn2').then(async ({loadHouses,loadYards,mountVillage})=>{
         if(!active)return;
         const assignments=latest.current.assignmentsByPlot;
         const [houses,gardens]=await Promise.all([loadHouses(assignments,request.signal),loadYards(assignments,request.signal)]);

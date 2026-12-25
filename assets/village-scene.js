@@ -1,13 +1,13 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
 import {createLife} from './village-life.js?v=summer4';
-import {buildVillage} from './village-model.js?v=revitRGB1';
+import {buildVillage} from './village-model.js?v=lawn2';
 import {createField} from './village-field.js?v=life1';
 import {createVillageFocus} from './village-focus.js?v=life1';
 import {finishHouseSurface} from './village-surfaces.js?v=skyglass1';
-import {createCloseViews} from './village-close.js?v=revitRGB1';
+import {createCloseViews} from './village-close.js?v=lawn2';
 import {yards} from './yard-layouts.js?v=edu25';
 import {modelStatus} from './model-status.js?v=life1';
-import {modelAnchors,residentialBounds,modelVersion} from './revit-models.js?v=revitRGB1';
+import {modelAnchors,residentialBounds,modelVersion} from './revit-models.js?v=lawn2';
 
 function finishMaterials(root,kind){
   const seen=new Set();
