@@ -1,4 +1,4 @@
-import {modelStatus,siteState,stageLabels} from './model-status.js?v=life1';
+import {modelStatus,siteState,stageLabels} from './model-status.js?v=keys1';
 import {modelAnchors} from './revit-models.js?v=lawn2';
 
 export function createVillageMap(React,data) {
@@ -38,7 +38,7 @@ export function createVillageMap(React,data) {
         if(!active)return;
         setUnavailable(true);setExpanded(false);
       }
-      import('./village-scene.js?v=lawn2').then(async ({loadHouses,loadYards,mountVillage})=>{
+      import('./village-scene.js?v=keys1').then(async ({loadHouses,loadYards,mountVillage})=>{
         if(!active)return;
         const assignments=latest.current.assignmentsByPlot;
         const [houses,gardens]=await Promise.all([loadHouses(assignments,request.signal),loadYards(assignments,request.signal)]);
@@ -80,6 +80,7 @@ export function createVillageMap(React,data) {
         'aria-describedby':'vm-help',onKeyDown:keyboard},
         h('div',{className:'vm-numbers',hidden:loading,ref:numbers,'aria-hidden':true},
           data.plots.map(p=>h('span',{key:p.id,'data-plot-number':p.id,
+            'data-state':siteState(p.id,props.assignmentsByPlot.has(p.id)),
             onClick:()=>approach(p.id),className:'vm-number'+(p.id===plot.id?' vm-current':'')},p.id))),
         loading&&h('span',{className:'vm-loading',role:'status'},'Загрузка макета…'),
         h('div',{className:'vm-stage-actions',role:'group','aria-label':'Управление камерой'},

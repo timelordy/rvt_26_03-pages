@@ -1,7 +1,7 @@
 export const modelStatus = new Map([
   [1, "received"],
   [3, "received"],
-  [4, "received"],
+  [4, "accepted"],
   [10, "received"],
   [13, "received"],
   [15, "received"],
@@ -21,6 +21,6 @@ export function siteState(id,assigned){
   return modelStatus.get(id)??'building';
 }
 export const stageLabels={
-  free:'Участок свободен',building:'В журнале пока нет модели',
-  received:'Модель получена',corrected:'Замечания устранены',accepted:'Работа принята'
+  free:'Участок свободен',building:'Подготовка участка',
+  received:'Дом строится',corrected:'Дом готов к передаче',accepted:'Заказчик получил ключи от дома'
 };
