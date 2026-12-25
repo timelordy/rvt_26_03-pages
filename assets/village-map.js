@@ -1,5 +1,5 @@
 import {modelStatus,siteState,stageLabels} from './model-status.js?v=life1';
-import {modelAnchors} from './revit-models.js?v=edu25';
+import {modelAnchors} from './revit-models.js?v=revitRGB1';
 
 export function createVillageMap(React,data) {
   const h=React.createElement;
@@ -38,7 +38,7 @@ export function createVillageMap(React,data) {
         if(!active)return;
         setUnavailable(true);setExpanded(false);
       }
-      import('./village-scene.js?v=sosedi5').then(async ({loadHouses,loadYards,mountVillage})=>{
+      import('./village-scene.js?v=revitRGB1').then(async ({loadHouses,loadYards,mountVillage})=>{
         if(!active)return;
         const assignments=latest.current.assignmentsByPlot;
         const [houses,gardens]=await Promise.all([loadHouses(assignments,request.signal),loadYards(assignments,request.signal)]);
@@ -73,8 +73,7 @@ export function createVillageMap(React,data) {
         Home:()=>scene.current?.reset(),Enter:()=>scene.current?.select(plot.id,true)};
       if(actions[e.key]){e.preventDefault();actions[e.key]();}
     };
-    return h('section',{className:'map-card vm-card'+(expanded?' vm-expanded':''),'aria-labelledby':'vm-title'},
-      h('header',{className:'vm-header'},h('h1',{id:'vm-title'},'п. Соседи')),
+    return h('section',{className:'map-card vm-card'+(expanded?' vm-expanded':'')},
       unavailable?h('div',{className:'vm-error',role:'alert'},'Не удалось открыть 3D-макет. ',
         h('button',{type:'button',onClick:()=>{setLoading(true);setUnavailable(false);}},'Повторить')):
       h('div',{className:'vm-stage',ref:host,tabIndex:0,role:'region','aria-label':'Вращаемая карта поселка',

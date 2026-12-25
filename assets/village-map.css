@@ -1,11 +1,9 @@
 .vm-card{align-self:start;min-width:0}
 .vm-selection{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.vm-header{padding:16px 20px}
-.vm-header h1{margin:0;color:#23483d;font:700 clamp(21px,2.1vw,30px)/1.15 Georgia,serif}
 .vm-stage button,.vm-error button{cursor:pointer;font-family:inherit;color:#284b3d}
 .vm-error{padding:18px 20px;font-size:14px}
 .vm-error button{padding:8px 12px;border:1px solid #c5ccba;border-radius:8px;background:#edeee5}
-.vm-stage{position:relative;isolation:isolate;width:100%;height:clamp(420px,43vw,680px);overflow:hidden;background:radial-gradient(ellipse at 48% 48%,#f3edda 12%,#e0e5d7 70%,#d1ddcf 100%);border-block:1px solid #d7ddcb}
+.vm-stage{position:relative;isolation:isolate;width:100%;height:clamp(420px,43vw,680px);overflow:hidden;background:radial-gradient(ellipse at 48% 48%,#f3edda 12%,#e0e5d7 70%,#d1ddcf 100%);border-bottom:1px solid #d7ddcb}
 .vm-stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .vm-stage canvas:active{cursor:grabbing}
 .vm-stage-actions,.vm-stage .vm-expand{position:absolute;bottom:14px;z-index:2;display:flex;align-items:center;
@@ -43,7 +41,7 @@
 @media(max-width:1100px){.vm-stage{height:clamp(420px,59vw,650px)}}
 @media(max-width:600px){
   .vm-number{min-width:14px;padding:0 1px;border-radius:3px;font-size:9px}
-  .vm-header{padding:12px}.vm-stage{height:clamp(320px,94vw,480px)}
+  .vm-stage{height:clamp(320px,94vw,480px)}
   .vm-selection{padding:10px 10px 3px;flex-wrap:wrap;gap:6px}
   .vm-selection label{gap:4px}.vm-selection select{min-width:0;max-width:155px}
   .vm-help{margin:5px 10px 10px}.vm-expanded{inset:3px}

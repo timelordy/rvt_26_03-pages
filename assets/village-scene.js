@@ -1,36 +1,25 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
 import {createLife} from './village-life.js?v=summer4';
-import {buildVillage} from './village-model.js?v=summer4';
+import {buildVillage} from './village-model.js?v=revitRGB1';
 import {createField} from './village-field.js?v=life1';
 import {createVillageFocus} from './village-focus.js?v=life1';
-import {paintLawn} from './village-grass.js';
 import {finishHouseSurface} from './village-surfaces.js?v=skyglass1';
-import {createCloseViews} from './village-close.js?v=edu25';
+import {createCloseViews} from './village-close.js?v=revitRGB1';
 import {yards} from './yard-layouts.js?v=edu25';
 import {modelStatus} from './model-status.js?v=life1';
-import {modelAnchors,residentialBounds,modelVersion} from './revit-models.js?v=edu25';
+import {modelAnchors,residentialBounds,modelVersion} from './revit-models.js?v=revitRGB1';
 
 function finishMaterials(root,kind){
-  const seen=new Set(),hsl={};
+  const seen=new Set();
   root.traverse(part=>{
     if(!part.isMesh)return;
     for(const mat of [].concat(part.material)){
       if(seen.has(mat)||!mat.color)continue;
       seen.add(mat);
-      mat.color.getHSL(hsl,T.SRGBColorSpace);
-      const {h,s,l}=hsl;
-      // Тон исходной отделки сохраняется. Темные детали получают цвет теней.
-      const neutral=s<.10,green=h>.20&&h<.45&&s>.35;
-      const hue=neutral?(l<.58?.585:.115):green?T.MathUtils.lerp(h,.255,.40):h;
-      const saturation=neutral?(l<.58?.14:.12):Math.min(green?.59:.78,s*1.08+.045);
-      mat.color.setHSL(hue,saturation,.115+l*.81,T.SRGBColorSpace);
+      // Базовый цвет пришел из Revit. Голубое стекло фасада обрабатывается отдельно.
       mat.roughness=.84;
-      if(green&&kind==='yard'&&!mat.transparent)paintLawn(mat);
       if(kind==='plot')finishHouseSurface(mat);
-      if(mat.transparent&&mat.opacity<.85){
-        mat.color.lerp(new T.Color('#83cddd'),.38);
-        mat.roughness=.32;
-      }
+      if(mat.transparent&&mat.opacity<.85)mat.roughness=.32;
     }
   });
 }
