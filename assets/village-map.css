@@ -8,12 +8,22 @@
 .vm-stage{position:relative;isolation:isolate;width:100%;height:clamp(420px,43vw,680px);overflow:hidden;background:radial-gradient(ellipse at 48% 48%,#f3edda 12%,#e0e5d7 70%,#d1ddcf 100%);border-block:1px solid #d7ddcb}
 .vm-stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .vm-stage canvas:active{cursor:grabbing}
-.vm-stage-actions,.vm-expand{position:absolute;bottom:14px;z-index:2}
-.vm-stage-actions{left:14px;display:flex;align-items:center;background:#fffcf4f2;border:1px solid #c5ccba;border-radius:12px;box-shadow:0 3px 12px #45482c1a;padding:3px}
-.vm-stage-actions button,.vm-expand{height:36px;border:0;border-radius:8px;background:transparent;font-size:19px;min-width:36px;line-height:1;font-weight:600}
-.vm-stage-actions .vm-fit,.vm-stage .vm-expand{font-size:12px;padding:0 10px}
-.vm-stage .vm-expand{right:14px;background:#fffcf4ee;border:1px solid #c5ccba}
-.vm-stage-actions button:hover,.vm-expand:hover{background:#e2ead8}
+.vm-stage-actions,.vm-stage .vm-expand{position:absolute;bottom:14px;z-index:2;display:flex;align-items:center;
+  background:#fffdf6f7;border:1px solid #26463530;border-radius:14px;box-shadow:0 3px 12px #253d3021}
+.vm-stage-actions{left:14px;padding:4px;gap:8px}
+.vm-pair{display:flex;position:relative}
+.vm-pair::after{content:"";position:absolute;right:-4px;top:24%;height:52%;border-right:1px solid #cdd7cb}
+.vm-stage-actions button,.vm-stage .vm-expand{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  height:40px;padding:0;min-width:40px;line-height:1;font-size:13px;font-weight:650;white-space:nowrap;touch-action:manipulation}
+.vm-stage-actions button{border:0;border-radius:10px;background:transparent}
+.vm-stage button svg{display:block;flex:none;pointer-events:none}
+.vm-stage-actions .vm-fit,.vm-stage .vm-expand{padding:0 12px}
+.vm-stage-actions .vm-fit svg,.vm-stage .vm-expand svg{width:19px;height:19px}
+.vm-stage .vm-expand{right:14px;height:50px}
+@media(hover:hover){
+  .vm-stage-actions button:hover,.vm-stage .vm-expand:hover{background:#e5efdf}
+}
+.vm-stage-actions button:active,.vm-stage .vm-expand:active{color:#fff;background:#285744}
 .vm-card button:focus-visible,.vm-card select:focus-visible,.vm-stage:focus-visible{outline:3px solid #af7134;outline-offset:-2px}
 .vm-loading{position:absolute;pointer-events:none;background:#204c3c;color:#fff;padding:6px 10px;border-radius:7px;font:600 12px/1.2 system-ui,sans-serif}
 .vm-numbers{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -34,9 +44,6 @@
 @media(max-width:600px){
   .vm-number{min-width:14px;padding:0 1px;border-radius:3px;font-size:9px}
   .vm-header{padding:12px}.vm-stage{height:clamp(320px,94vw,480px)}
-  .vm-stage-actions{left:7px;bottom:8px}.vm-stage-actions button{min-width:33px;height:40px}
-  .vm-stage .vm-expand{right:7px;bottom:8px;height:45px;padding:0 7px}
-  .vm-stage-actions .vm-fit{padding:0 5px}
   .vm-selection{padding:10px 10px 3px;flex-wrap:wrap;gap:6px}
   .vm-selection label{gap:4px}.vm-selection select{min-width:0;max-width:155px}
   .vm-help{margin:5px 10px 10px}.vm-expanded{inset:3px}
@@ -49,9 +56,11 @@
   .vm-close .vm-number::after{content:"";position:absolute;inset:50% auto auto 50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 }
 @media(max-width:600px),(pointer:coarse) and (max-height:520px){
-  .vm-stage-actions{left:8px;bottom:8px}
+  .vm-stage-actions{left:8px;bottom:8px;padding:3px;gap:6px}
+  .vm-pair::after{right:-3px}
+  .vm-stage-actions .vm-fit{padding:0 7px;font-size:12px;gap:5px}
   .vm-stage-actions button,.vm-stage .vm-expand,.vm-selection button{min-width:44px;min-height:44px}
-  .vm-stage .vm-expand{top:8px;right:8px;bottom:auto;padding:0 12px}
+  .vm-stage .vm-expand{top:8px;right:8px;bottom:auto;height:44px;padding:0 10px}
   .vm-selection label{flex:1 1 100%;min-width:0}
   .vm-selection select{flex:1;min-width:0;max-width:none;min-height:44px;font-size:16px}
   .vm-expanded{inset:0;box-sizing:border-box;width:100%;height:100vh;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);border-radius:0}
@@ -62,4 +71,10 @@
   .vm-expanded .vm-help{display:none}
   .vm-expanded .vm-header,.vm-expanded .vm-selection{padding:3px 8px}
   .vm-expanded .vm-selection label{flex:0 1 45%}
+}
+@media(max-width:365px){
+  .vm-stage-actions .vm-fit svg{display:none}
+  .vm-stage-actions{left:5px;gap:4px}
+  .vm-pair::after{right:-2px}
+  .vm-stage-actions .vm-fit{padding:0 5px}
 }

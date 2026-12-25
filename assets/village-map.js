@@ -3,6 +3,24 @@ import {modelAnchors} from './revit-models.js?v=edu25';
 
 export function createVillageMap(React,data) {
   const h=React.createElement;
+  const glyphs={
+    rotate:'M12 2 6 5.2v6.6l6 3.2 6-3.2V5.2L12 2Zm-6 3.2 6 3.2 6-3.2M12 8.4V15',
+    fit:'M3 8V4a1 1 0 0 1 1-1h4m8 0h4a1 1 0 0 1 1 1v4m0 8v4a1 1 0 0 1-1 1h-4M8 21H4a1 1 0 0 1-1-1v-4M7.5 11.5 12 7.6l4.5 3.9v5h-9Z',
+    expand:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',
+    collapse:'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5'
+  };
+  function icon(name){
+    const rotate=name==='left'||name==='right',zoom=name==='in'||name==='out';
+    return h('svg',{viewBox:'0 0 24 24',width:22,height:22,fill:'none',stroke:'currentColor',
+      strokeWidth:1.85,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true,focusable:false},
+      rotate? h('g',null,
+        h('path',{d:glyphs.rotate,strokeWidth:1.65}),
+        h('path',{d:'M20.5 12.6c1.05.76 1.5 1.48 1.5 2.24C22 17.4 17.7 19 12 19H2.45M6.45 15l-4 4 4 4',
+          transform:name==='right'?'translate(24 0) scale(-1 1)':undefined})):
+      zoom? h('g',null,h('circle',{cx:10.4,cy:10.4,r:7.25}),
+        h('path',{d:'M15.65 15.65 21 21M7.4 10.4h6'+(name==='in'?'M10.4 7.4v6':'')})):
+      h('path',{d:glyphs[name]}));
+  }
   return function VillageMap(props){
     const [unavailable,setUnavailable]=React.useState(false);
     const [expanded,setExpanded]=React.useState(false);
@@ -46,7 +64,8 @@ export function createVillageMap(React,data) {
     const caption=stageLabels[status]+(modelStatus.has(plot.id)&&!modelAnchors.has(plot.id)?', 3D готовится':'');
     const received=[...props.assignmentsByPlot.keys()].filter(id=>modelStatus.has(id)&&modelAnchors.has(id)).length;
     function approach(id){props.onSelect(id);scene.current?.select(id,true);}
-    const button=(text,label,handler,extra={})=>h('button',{type:'button',title:label,'aria-label':label,onClick:handler,...extra},text);
+    const button=(name,label,handler,caption,extra={})=>h('button',
+      {type:'button',title:label,'aria-label':label,onClick:handler,...extra},icon(name),caption);
     const keyboard=e=>{
       if(e.target!==e.currentTarget)return;
       const actions={ArrowLeft:()=>scene.current?.rotate(-Math.PI/12),ArrowRight:()=>scene.current?.rotate(Math.PI/12),
@@ -64,14 +83,17 @@ export function createVillageMap(React,data) {
           data.plots.map(p=>h('span',{key:p.id,'data-plot-number':p.id,
             onClick:()=>approach(p.id),className:'vm-number'+(p.id===plot.id?' vm-current':'')},p.id))),
         loading&&h('span',{className:'vm-loading',role:'status'},'Загрузка макета…'),
-        h('div',{className:'vm-stage-actions'},
-          button('↶','Повернуть влево',()=>scene.current?.rotate(-Math.PI/8)),
-          button('↷','Повернуть вправо',()=>scene.current?.rotate(Math.PI/8)),
-          button('−','Отдалить',()=>scene.current?.zoom(1/1.35)),
-          button('+','Приблизить',()=>scene.current?.zoom(1.35)),
-          button('Весь поселок','Показать весь поселок',()=>scene.current?.reset(),{className:'vm-fit'})),
-        button(expanded?'Свернуть':'Развернуть',expanded?'Свернуть макет':'Развернуть макет',
-          ()=>setExpanded(!expanded),{ref:expandButton,className:'vm-expand','aria-pressed':expanded})),
+        h('div',{className:'vm-stage-actions',role:'group','aria-label':'Управление камерой'},
+          h('div',{className:'vm-pair'},
+            button('left','Повернуть влево',()=>scene.current?.rotate(-Math.PI/8)),
+            button('right','Повернуть вправо',()=>scene.current?.rotate(Math.PI/8))),
+          h('div',{className:'vm-pair'},
+            button('out','Отдалить',()=>scene.current?.zoom(1/1.35)),
+            button('in','Приблизить',()=>scene.current?.zoom(1.35))),
+          button('fit','Показать весь поселок',()=>scene.current?.reset(),'Весь поселок',{className:'vm-fit'})),
+        button(expanded?'collapse':'expand',expanded?'Свернуть макет':'Развернуть макет',
+          ()=>setExpanded(!expanded),expanded?'Свернуть':'Развернуть',
+          {ref:expandButton,className:'vm-expand','aria-pressed':expanded})),
       h('div',{className:'vm-selection'},
         h('label',null,'Участок',h('select',{value:plot.id,onChange:e=>approach(Number(e.target.value))},data.plots.map(p=>{
           const owner=props.assignmentsByPlot.get(p.id);
