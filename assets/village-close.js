@@ -1,6 +1,6 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {modelVersion} from './revit-models.js?v=lawn2';
-import {closeModels} from './close-models.js?v=plots04-30';
+import {modelVersion} from './revit-models.js?v=amir1';
+import {closeModels} from './close-models.js?v=amir1';
 
 function release(root){
   const resources=new Set();

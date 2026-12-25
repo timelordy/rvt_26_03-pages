@@ -1,13 +1,13 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
 import {createLife} from './village-life.js?v=homes2';
-import {buildVillage} from './village-model.js?v=homes2';
+import {buildVillage} from './village-model.js?v=amir1';
 import {createField} from './village-field.js?v=life1';
 import {createVillageFocus} from './village-focus.js?v=life1';
 import {finishHouseSurface} from './village-surfaces.js?v=skyglass1';
-import {createCloseViews} from './village-close.js?v=lawn2';
-import {yards} from './yard-layouts.js?v=edu25';
+import {createCloseViews} from './village-close.js?v=amir1';
+import {yards} from './yard-layouts.js?v=amir1';
 import {modelStatus} from './model-status.js?v=homes2';
-import {modelAnchors,residentialBounds,modelVersion} from './revit-models.js?v=lawn2';
+import {modelAnchors,residentialBounds,modelVersion} from './revit-models.js?v=amir1';
 
 function finishMaterials(root,kind){
   const seen=new Set();
@@ -90,11 +90,17 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   controls.target.copy(center);
   camera.position.copy(center).addScaledVector(homeDirection,480);
   controls.update();
-  const labels=plots.map(p=>({
-    element:numbers.querySelector('[data-plot-number="'+p.id+'"]'),
-    overview:new T.Vector3(p.origin[0]+p.width*.68,.55,D-p.origin[1]-p.inwardSign*5.2),
-    gate:new T.Vector3((p.gate[0][0]+p.gate[1][0])/2,.85,D-p.origin[1]-p.inwardSign*1.1)
-  }));
+  const labels=plots.map(p=>{
+    const [[x1,y1],[x2,y2]]=p.gate;
+    const gate=new T.Vector3((x1+x2)/2,.85,D-(y1+y2)/2);
+    if(x1===x2)gate.x+=Math.sign(x1-p.origin[0]-p.width/2)*1.1;
+    else gate.z-=p.inwardSign*1.1;
+    return {
+      element:numbers.querySelector('[data-plot-number="'+p.id+'"]'),
+      overview:new T.Vector3(p.origin[0]+p.width*.68,.55,D-p.origin[1]-p.inwardSign*5.2),
+      gate
+    };
+  });
   const projected=new T.Vector3();
   let selectedLabel;
   const targets=new Map();

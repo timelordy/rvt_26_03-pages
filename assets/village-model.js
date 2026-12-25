@@ -1,8 +1,8 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
 import {buildCommons} from './village-commons.js?v=summer4';
 import {siteState} from './model-status.js?v=homes2';
-import {modelAnchors} from './revit-models.js?v=lawn2';
-import {yards} from './yard-layouts.js?v=edu25';
+import {modelAnchors} from './revit-models.js?v=amir1';
+import {yards} from './yard-layouts.js?v=amir1';
 import {countrysideDetails} from './village-field.js?v=life1';
 import {villageRoads} from './village-roads.js?v=life1';
 import {paintLawn} from './village-grass.js';
@@ -107,11 +107,12 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
       transform.scale.set(1.116,.065,1.116);instance('roll','#9d8053');
     }
   }
+  const crossStreets=[12,158,304];
   for(const z of [63,171]) {
     box(158,.041,z,300,.07,10.3,'#e1d7c6');
     box(158,.089,z,300,.045,7.3,'#778694');
   }
-  for(const x of [12,158,304]) {
+  for(const x of crossStreets) {
     box(x,.04,120,9.3,.065,211,'#e1d7c6');
     box(x,.09,120,6.6,.05,211,'#778694');
   }
@@ -130,33 +131,46 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
   const grass=['#94be68','#acd17d','#8ebe78','#a6c970','#85bb80'];
   const draw={box,solid,tree,beam};
   buildCommons({...draw,triangle},life);
+  // Ворота выходят на проезжую часть, калитка ведет до тротуара.
+  function connect([[x1,y1],[x2,y2]],street,walk=false){
+    const x=(x1+x2)/2,z=world.height-(y1+y2)/2;
+    const color=walk?'#dfd7c9':'#c4bdab';
+    if(x1===x2){
+      const road=crossStreets.reduce((a,b)=>Math.abs(a-x)<Math.abs(b-x)?a:b);
+      const edge=road+Math.sign(x-road)*(walk?4.65:3.3);
+      box((x+edge)/2,.145,z,Math.abs(x-edge),.05,Math.abs(y2-y1),color);
+    }else{
+      const edge=street+Math.sign(z-street)*(walk?5.38:3.65);
+      box(x,.145,(z+edge)/2,Math.abs(x2-x1),.05,Math.abs(z-edge),color);
+    }
+  }
   const imported=[];
   for(const p of plots) {
     plotId=p.id;
     lawn(p.polygon,grass[p.zone]);
-    const [g1,g2]=p.gate,gateZ=world.height-g1[1];
-    const street=Math.abs(gateZ-63)<Math.abs(gateZ-171)?63:171;
-    const side=Math.sign(gateZ-street),vergeZ=street+side*6.28;
+    const house=houses.get(p.id),yard=house && yards[p.id];
+    const [g1,g2]=p.gate,frontZ=world.height-p.origin[1];
+    const street=Math.abs(frontZ-63)<Math.abs(frontZ-171)?63:171;
+    const side=Math.sign(frontZ-street),vergeZ=street+side*6.28;
     const west=p.origin[0],east=west+p.width,gateX=(g1[0]+g2[0])/2;
     const treeX=gateX<(west+east)/2?east-5:west+5;
+    const nearWalk=yard?.walk && Math.abs(treeX-(yard.walk[0][0]+yard.walk[1][0])/2)<1.6;
     const walkZ=street+side*4.55;
     box((west+east)/2,.106,walkZ,p.width,.12,1.66,'#dfd7c9');
     for(let x=west+.8;x<east;x+=2.8)box(x,.17,walkZ,.042,.012,1.61,'#bebfba');
-    if(Math.abs(treeX-gateX)>4.8){
+    if(Math.abs(treeX-gateX)>4.8&&!nearWalk){
       tree(treeX,vergeZ,4.7+p.id%3*.45,p.id,false,3.8+p.id%2*.5,p.id%7===2);
       solid('roll',treeX,.105,vergeZ,.68,.10,.68,'#a8926a');
     }
-    if(p.id!==16){
-      const edge=street+Math.sign(gateZ-street)*3.65;
-      box((g1[0]+g2[0])/2,.132,(gateZ+edge)/2,Math.abs(g2[0]-g1[0]),.038,Math.abs(gateZ-edge),'#c4bdab');
-    }
+    if(p.id!==16 && yard?.driveway!==false)connect(p.gate,street);
+    if(yard?.walk)connect(yard.walk,street,true);
     const boundary=p.polygon.map(([x,y])=>[x,world.height-y]);
     for(let i=0;i<boundary.length;i++){
       const [x,z]=boundary[i], [endX,endZ]=boundary[(i+1)%boundary.length];
       const dx=endX-x, dz=endZ-z;
       solid('box',x+dx/2,.132,z+dz/2,Math.hypot(dx,dz),.048,.24,'#748e65',-Math.atan2(dz,dx));
     }
-    const house=houses.get(p.id),state=siteState(p.id,assignments.has(p.id));
+    const state=siteState(p.id,assignments.has(p.id));
     if(p.col%2===0){
       const x=gateX<west+p.width/2?east-1.6:west+1.6;
       box(x,1.81,vergeZ,.13,3.36,.13,'#465966');
@@ -166,7 +180,6 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
     const shape=house?p[modelAnchors.get(p.id)]:p.envelope;
     const xs=shape.map(pt=>pt[0]),ys=shape.map(pt=>pt[1]);
     const cx=(Math.min(...xs)+Math.max(...xs))/2,cz=world.height-(Math.min(...ys)+Math.max(...ys))/2;
-    const yard=house && yards[p.id];
     if(p.tree && !yard?.trees.some(([x,z])=>Math.hypot(cx+x-p.tree[0],cz+z-world.height+p.tree[1])<2))
       tree(p.tree[0],world.height-p.tree[1],5.7,p.id);
     if(!house){
