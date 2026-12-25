@@ -8,7 +8,7 @@ const lighting={
 };
 
 // Знаки, окна и ореолы собираются один раз. Текстуры принадлежат конкретной сцене.
-export function createLife(scene,houses,sun,sky){
+export function createLife(scene,houses,sun,sky,redraw){
   const textures=[],lamps=[],windows=[],residents=[],workers=[],smoke=[],time={value:0};
   const paint=(w,h,draw)=>{
     const canvas=document.createElement('canvas');
@@ -16,6 +16,27 @@ export function createLife(scene,houses,sun,sky){
     const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;textures.push(map);
     return map;
   };
+  function panel(map,x,y,z,w,h,angle=0){
+    const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map}));
+    mesh.position.set(x,y,z);mesh.rotation.y=angle;scene.add(mesh);
+  }
+  const poster=new Image();
+  function canteen(x,z){
+    const name=paint(1536,256,ctx=>{
+      ctx.fillStyle='#ffce17';ctx.fillRect(0,0,1536,256);
+      ctx.strokeStyle='#fff7d1';ctx.lineWidth=7;ctx.strokeRect(13,13,1510,230);
+      ctx.font='900 160px Arial, sans-serif';ctx.textAlign='center';
+      ctx.fillStyle='#c92525';ctx.fillText('ДОБРАЯ СТОЛОВАЯ',768,184,1440);
+    });
+    panel(name,x,4.52,z,9.78,1.63);
+    poster.onload=()=>{
+      const map=new T.CanvasTexture(poster);
+      map.colorSpace=T.SRGBColorSpace;textures.push(map);
+      panel(map,x+3.76,1.48,z+.93,1.94,1.94);
+      redraw();
+    };
+    poster.src=new URL('./dobraya-stolovaya.jpg',import.meta.url).href;
+  }
   function sign(label,x,y,z,w,h,angle){
     const map=paint(768,144,ctx=>{
       ctx.fillStyle='#235452';ctx.fillRect(0,0,768,144);
@@ -23,8 +44,7 @@ export function createLife(scene,houses,sun,sky){
       ctx.fillStyle='#fff3c9';ctx.font='bold 92px Georgia, serif';ctx.textAlign='center';
       ctx.fillText(label,384,103,718);
     });
-    const panel=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map}));
-    panel.position.set(x,y,z);panel.rotation.y=angle;scene.add(panel);
+    panel(map,x,y,z,w,h,angle);
   }
   let glow,panes,bulbs,animate,period='day';
   function populate(){
@@ -47,7 +67,7 @@ export function createLife(scene,houses,sun,sky){
     bulbs=lights('lanterns',new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial(),
       lamps.map(([x,y,z])=>[x,y,z,.292,.31,.292]));
     panes=lights('shop-glass',new T.BoxGeometry(),new T.MeshBasicMaterial(),windows);
-    animate=motion(scene,{residents,workers,smoke});
+    animate=motion(scene,{residents,workers,smoke},pool);
     animate(0);setPeriod(period);
   }
   function houseLights(){
@@ -72,12 +92,12 @@ export function createLife(scene,houses,sun,sky){
     panes.material.color.set(glow.visible?'#ffcd72':'#84bdcf');
     houseLights();
   }
-  return {lamps,windows,residents,workers,smoke,sign,time,populate,setPeriod,houseLights,
-    update(t){time.value=t;animate(t);},dispose(){textures.forEach(t=>t.dispose());}};
+  return {lamps,windows,residents,workers,smoke,sign,canteen,time,populate,setPeriod,houseLights,
+    update(t){time.value=t;animate(t);},dispose(){poster.onload=null;textures.forEach(t=>t.dispose());}};
 }
 
 // Для каждой формы число движущихся деталей постоянно. Цвет задается в первом кадре.
-function motion(scene,{residents,workers,smoke}){
+function motion(scene,{residents,workers,smoke},pool){
   const obj=new T.Object3D(),a=new T.Vector3(),v=new T.Vector3(),up=new T.Vector3(0,1,0);
   const matte=new T.MeshStandardMaterial({flatShading:true,roughness:.9});
   const shapes=[];
@@ -92,6 +112,8 @@ function motion(scene,{residents,workers,smoke}){
   }
   const rail=batch('movement',new T.BoxGeometry());
   const round=batch('people',new T.IcosahedronGeometry(1,1));
+  const shade=batch('contact-shadows',new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),
+    new T.MeshBasicMaterial({map:pool,transparent:true,opacity:.46,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
   const shine=batch('ripples',new T.BoxGeometry(),new T.MeshBasicMaterial());
   const cloud=batch('steam',new T.IcosahedronGeometry(1,0),
     new T.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:.28}));
@@ -107,6 +129,9 @@ function motion(scene,{residents,workers,smoke}){
   function person(x,z,dir,coat,phase,role='walk'){
     const p=(u,y,w=0)=>role==='work'?[x+w,y+.17,z-dir*u]:[x+dir*u,y+.18,z+dir*w];
     const ride=role==='ride',work=role==='work',dog=role==='dog';
+    const ground=work?.175:.19;
+    oval([x,ground,z],ride?2.45:1.55,1,.96,'#19202e',shade);
+    if(dog)oval([x+dir*1.38,ground,z+dir*.79],1.51,1,.83,'#19202e',shade);
     const stride=Math.sin(phase),lift=Math.cos(phase);
     const y=ride?1.14:work?.85:.86+Math.abs(lift)*.06;
     const lean=ride?.23:work?.13+.07*stride:.03;
@@ -159,8 +184,19 @@ function motion(scene,{residents,workers,smoke}){
       line(p(.64,1.27,-.32),p(.64,1.27,.32),.054,navy);
     }
   }
+  // Короткие маршруты не выходят за границы мощения у киоска и фонтана.
+  const strolls=[
+    [77.1,92.9,116.22,1.08,1.52,'#6895ab'],
+    [211,251,118.62,1.17,56.6,'#d98464'],
+    [211,251,119.42,1.17,55.12,'#e7bd72']
+  ];
   return t=>{
     for(const shape of shapes)shape.index=0;
+    for(const [start,end,z,speed,offset,color] of strolls){
+      const length=end-start,step=(offset+t*speed)%(2*length);
+      const x=end-Math.abs(length-step);
+      person(x,z,step<length?1:-1,color,t*speed*4.58+offset);
+    }
     for(const [center,role,speed,offset,color,lane] of [[85,'dog',1.31,13,red,-1.02],
       [85,'ride',3.3,70,'#439aab',1.04],[231,'walk',1.44,53,'#bf7894',.55],[231,'ride',3.08,111,saffron,-.76]]){
       const step=(t*speed+offset)%224,dir=step>112?-1:1;

@@ -108,3 +108,5 @@
   .vm-expanded .vm-help,.vm-expanded .vm-header{display:none}
   .vm-expanded .vm-tools{padding:3px 8px}
 }
+.vm-tools .vm-play{background:#ffdf91;color:#573a13;border-color:#deb453}
+@media(min-width:851px){.vm-tools .vm-play::after{content:"Оживить"} .vm-tools .vm-play{padding-inline:10px}}

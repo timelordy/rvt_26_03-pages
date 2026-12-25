@@ -82,12 +82,18 @@ export function buildCommons({box,solid,tree,beam,triangle},life){
   box(216.5,6.98,110.8,1.16,.33,1.16,cream);
   life.smoke.push([216.5,7.2,110.8]);
   for(let i=-6;i<=6;i++){
-    const tint=i%2?cream:rose;
+    const tint=i%2?cream:'#ffb719';
     box(220+i*.81,3.34,115.03,.81,.19,1.66,tint);
     box(220+i*.81,3.18,115.83,.81,.32,.13,tint);
     solid('crown',220+i*.81,3.03,115.83,.402,.16,.085,tint);
   }
-  life.sign('К О Ф Е',220,3.96,114.43,4.43,.93,0);
+  box(220,4.52,115.03,9.98,1.81,.22,'#bb3730');
+  for(const s of [-1,1]){
+    box(220+s*4.32,3.56,115.03,.12,.32,.12,iron);
+    box(223.76+s*.79,.39,115.94,.11,.44,.11,timber);
+  }
+  box(223.76,1.48,115.94,2.1,2.1,.17,'#e5a331');
+  life.canteen(220,115.17);
   terrace(228.2,112.85,tile);terrace(232.42,112.85,pine);terrace(210.98,112.9,sun);
   gazebo(215.45,122.33);gazebo(51.9,122.45);
   bed(222,124.44,5);bed(230.5,108.65,7);bed(246,123.78,10);

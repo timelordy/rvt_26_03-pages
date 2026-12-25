@@ -1,5 +1,5 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {buildCommons} from './village-commons.js?v=life1';
+import {buildCommons} from './village-commons.js?v=walk2';
 import {siteState} from './model-status.js?v=life1';
 import {modelAnchors} from './revit-models.js?v=edu25';
 import {yards} from './yard-layouts.js?v=edu25';
@@ -253,19 +253,6 @@ function promenade({triangle,box,solid,tree,beam},life){
         .15,.15,.15,['#ec9bab','#eec26c','#c09fc9'][i%3]);
     }
   }
-  function walker(x,z,heading,coat,trousers,skin){
-    const c=Math.cos(heading),s=Math.sin(heading);
-    const pt=(u,h,v)=>[x+u*c-v*s,h,z+u*s+v*c];
-    for(const side of [-1,1]){
-      beam(pt(side*.12,.97,0),pt(side*.13,.47,side*.13),.18,trousers);
-      beam(pt(side*.13,.47,side*.13),pt(side*.13,.23,side*.26),.145,trousers);
-      solid('crown',...pt(side*.13,.21,side*.26+.05),.11,.07,.17,'#485764',-heading);
-      beam(pt(side*.22,1.44,.01),pt(side*.26,1.03,-side*.22),.135,coat);
-    }
-    solid('crown',x,1.21,z,.28,.40,.19,coat,-heading);
-    solid('crown',x,1.73,z,.168,.21,.165,skin);
-    solid('crown',...pt(0,1.84,-.032),.173,.125,.164,'#59483d');
-  }
   for(const [west,east,side] of [[12,158,-1],[158,304,1]]){
     const start=west+sidewalk,end=east-sidewalk,center=(west+east)/2;
     box(center,.045,axis,end-start,.07,15.2,grove);
@@ -291,7 +278,6 @@ function promenade({triangle,box,solid,tree,beam},life){
       for(let dx=-4;dx<=4;dx+=.8)box(center+dx,3.41,z,.24,.25,3.65,'#b89365');
       seat(center-1.6,z,-1);seat(center+1.6,z,-1);
       flowerStall(center-7.15,z+.55);
-      walker(center-6.38,z+2.60,2.9,'#6895ab','#506777','#ad775e');
     }else{
       const z=pocket+1.5;
       solid('roll',center,.36,z,2.38,.38,1.80,'#f3d9b8');
@@ -301,8 +287,6 @@ function promenade({triangle,box,solid,tree,beam},life){
       solid('roll',center,1.43,z,.81,.04,.81,'#94dce1');
       solid('crown',center,1.63,z,.11,.25,.11,'#e5f7ec');
       seat(center-4.8,pocket+1.65,1);seat(center+4.8,pocket+1.65,1);
-      walker(center+3.4,axis+.30,1.4,'#d98464','#596d85','#d8a77e');
-      walker(center+4.8,axis+.72,1.0,'#e7bd72','#725f64','#b78462');
     }
     for(let i=0;i<11;i++){
       const x=start+8+i*(end-start-16)/10;

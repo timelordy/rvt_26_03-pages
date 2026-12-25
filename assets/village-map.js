@@ -35,7 +35,7 @@ export function createVillageMap(React, Plan, data) {
         if(!active)return;
         setUnavailable(true);setMode('plan');setExpanded(false);
       }
-      import('./village-scene.js?v=life1').then(async ({loadHouses,loadYards,mountVillage})=>{
+      import('./village-scene.js?v=walk2').then(async ({loadHouses,loadYards,mountVillage})=>{
         if(!active)return;
         const assignments=latest.current.assignmentsByPlot;
         const [houses,gardens]=await Promise.all([loadHouses(assignments,request.signal),loadYards(assignments,request.signal)]);
@@ -87,10 +87,10 @@ export function createVillageMap(React, Plan, data) {
             button([icon(key),h('span',{key:'title'},title)],title,()=>setPeriod(key),{key,'aria-pressed':period===key}))),
         h('label',{className:'vm-visit'},icon('place'),h('select',{'aria-label':'Прогулка по поселку',disabled:loading,value:'',
           onChange:e=>scene.current?.visit(e.target.value)},
-          ...[['','Прогулка'],['square','Площадь'],['cafe','Кофейня'],['market','Цветы'],['pond','Пруд и причал'],
+          ...[['','Прогулка'],['square','Площадь'],['canteen','Добрая столовая'],['market','Цветы'],['pond','Пруд и причал'],
             ['mill','Мельница'],['entry','Въезд']].map(([key,title])=>h('option',{key,value:key,disabled:!key},title)))),
         button(icon('labels'),'Номера участков',()=>setLabels(!showLabels),{'aria-pressed':showLabels}),
-        button(icon(playing?'pause':'play'),playing?'Остановить анимацию':'Включить анимацию',()=>setPlaying(!playing))),
+        button(icon(playing?'pause':'play'),playing?'Остановить анимацию':'Включить анимацию',()=>setPlaying(!playing),{className:playing?'':'vm-play'})),
       h('div',{className:'vm-stage',ref:host,tabIndex:0,role:'region','aria-label':'Вращаемая карта поселка',
         'aria-describedby':'vm-help',onKeyDown:keyboard},
         h('div',{className:'vm-numbers',hidden:!showLabels,ref:numbers,'aria-hidden':true},

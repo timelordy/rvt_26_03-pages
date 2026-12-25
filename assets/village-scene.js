@@ -1,6 +1,6 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {createLife} from './village-life.js?v=life1';
-import {buildVillage} from './village-model.js?v=life1';
+import {createLife} from './village-life.js?v=walk2';
+import {buildVillage} from './village-model.js?v=walk2';
 import {createField} from './village-field.js?v=life1';
 import {createVillageFocus} from './village-focus.js?v=life1';
 import {paintLawn} from './village-grass.js';
@@ -84,7 +84,7 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
     const gate=houses.has(p.id) && yards[p.id]?.gate;
     return gate ? {...p,gate} : p;
   });
-  const life=createLife(scene,houses,sun,sky);
+  const life=createLife(scene,houses,sun,sky,redraw);
   const meshes=buildVillage(scene,{...data,plots},houses,assignments,gardens,life);
   life.populate();
   const fitField=createField(scene);
@@ -124,7 +124,7 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   }
   const visits={
     square:[231,1.9,116.8,46,6,18,-.21,.88,1.18],
-    cafe:[222.2,2.4,113,19,6,11,.42,.71,1.17],
+    canteen:[220,2.64,113.58,15.2,6.6,9.5,.26,.56,1.2],
     pond:[-14,1.4,124,39,5,45,.62,1.15,1],
     mill:[257,9,-20,23,23,17,.42,.64,1.12],
     entry:[-5,2.2,62,20,7,19,-1.23,.86,.54],
