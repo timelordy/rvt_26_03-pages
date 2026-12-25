@@ -122,17 +122,6 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
       targets.set(p.id,new T.Box3().setFromCenterAndSize(center,new T.Vector3(10,4.8,9)));
     }
   }
-  const visits={
-    square:[231,1.9,116.8,46,6,18,-.21,.88,1.18],
-    canteen:[220,2.64,113.58,15.2,6.6,9.5,.26,.56,1.2],
-    pond:[-14,1.4,124,39,5,45,.62,1.15,1],
-    mill:[257,9,-20,23,23,17,.42,.64,1.12],
-    entry:[-5,2.2,62,20,7,19,-1.23,.86,.54],
-    market:[82,1.7,116,22,6,15,-.34,.73,1.16]
-  };
-  for(const [id,[x,y,z,w,h,d]] of Object.entries(visits)){
-    targets.set(id,new T.Box3().setFromCenterAndSize(new T.Vector3(x,y,z),new T.Vector3(w,h,d)));
-  }
   let frame=0,disposed=false,flight=null,framedId=null;
   const closeViews=createCloseViews(houses,gardens,finishMaterials,()=>{
     life.houseLights();
@@ -141,15 +130,17 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   function stopFlight(){flight=null;framedId=null;}
   controls.addEventListener('start',stopFlight);
   // Неподвижная камера не требует повторной раскладки номеров и загрузки деталей.
-  let playing=false,inView=false,timer=0,dirty=true,lastTick=0,elapsed=0;
+  const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
+  let inView=false,timer=0,dirty=true,lastTick=0,elapsed=0;
   function schedule(){
     clearTimeout(timer);
-    if(playing&&inView&&!document.hidden&&!disposed){
+    if(!motionPreference.matches&&inView&&!document.hidden&&!disposed){
       timer=setTimeout(()=>{if(!frame)frame=requestAnimationFrame(draw);},host.clientWidth<600?55:38);
     }else lastTick=0;
   }
   const visibility=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;resume();});
   visibility.observe(host);
+  motionPreference.addEventListener('change',schedule);
   function refreshLight(){
     if(!document.hidden&&inView&&life.daylight()){renderer.shadowMap.needsUpdate=true;redraw();}
   }
@@ -159,7 +150,7 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   function draw(now){
     frame=0;
     if(disposed)return;
-    if(playing&&inView&&!document.hidden){
+    if(!motionPreference.matches&&inView&&!document.hidden){
       if(lastTick)elapsed+=Math.min(.15,(now-lastTick)*.001);
       lastTick=now;life.update(elapsed);
     }
@@ -230,11 +221,10 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
     };
     const width=camera.right-camera.left,height=camera.top-camera.bottom;
     // Оставляем запас, чтобы углы корпуса помещались и при последующем вращении.
-    const zoom=visits[id]?Math.min(width*.9/extent(0),height*.79/extent(1)):
-      T.MathUtils.clamp(Math.min(width*.80/extent(0),height*.75/extent(1),
+    const zoom=T.MathUtils.clamp(Math.min(width*.80/extent(0),height*.75/extent(1),
       width*.91/Math.hypot(span.x,span.z),height*.85/span.length()),controls.minZoom,controls.maxZoom);
     framedId=id;
-    if(animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    if(animate && !motionPreference.matches){
       flight={start:performance.now(),from:controls.target.clone(),to:target,initialZoom:camera.zoom,zoom};
       redraw();
     }else{flight=null;moveTo(target,zoom);}
@@ -297,16 +287,10 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   }
   return {
     select, reset, rotate,
-    visit(id){
-      if(!visits[id])return;
-      const direction=new T.Vector3(...visits[id].slice(6)).normalize();
-      camera.position.copy(controls.target).addScaledVector(direction,480);
-      controls.update();frameTarget(id,true);
-    },
-    setPlaying(value){playing=value;schedule();},
     zoom(factor){stopFlight();moveTo(controls.target.clone(),camera.zoom*factor);},
     destroy(){
       disposed=true;clearTimeout(timer);visibility.disconnect();
+      motionPreference.removeEventListener('change',schedule);
       clearInterval(lightTimer);document.removeEventListener('visibilitychange',resume);life.dispose();
       cancelAnimationFrame(frame);resizer.disconnect();closeViews.dispose();
       canvas.removeEventListener('pointerdown',touchMode,true);

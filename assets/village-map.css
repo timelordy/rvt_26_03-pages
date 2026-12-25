@@ -1,12 +1,10 @@
 .vm-card{align-self:start;min-width:0}
-.vm-header,.vm-selection,.vm-plan-tools{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.vm-selection{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .vm-header{padding:16px 20px}
 .vm-header h1{margin:0;color:#23483d;font:700 clamp(21px,2.1vw,30px)/1.15 Georgia,serif}
-.vm-switch{display:inline-flex;flex:none;gap:2px;padding:3px;border:1px solid #d5d9c9;border-radius:12px;background:#edeee5}
-.vm-switch button,.vm-stage button{cursor:pointer;font-family:inherit;color:#284b3d}
-.vm-switch button{border:0;background:transparent;border-radius:9px;padding:8px 13px;font-size:13px;font-weight:650}
-.vm-switch button[aria-pressed=true]{background:#244c3c;color:#fff}
-.vm-switch button:disabled{opacity:.55;cursor:default}
+.vm-stage button,.vm-error button{cursor:pointer;font-family:inherit;color:#284b3d}
+.vm-error{padding:18px 20px;font-size:14px}
+.vm-error button{padding:8px 12px;border:1px solid #c5ccba;border-radius:8px;background:#edeee5}
 .vm-stage{position:relative;isolation:isolate;width:100%;height:clamp(420px,43vw,680px);overflow:hidden;background:radial-gradient(ellipse at 48% 48%,#f3edda 12%,#e0e5d7 70%,#d1ddcf 100%);border-block:1px solid #d7ddcb}
 .vm-stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .vm-stage canvas:active{cursor:grabbing}
@@ -15,8 +13,8 @@
 .vm-stage-actions button,.vm-expand{height:36px;border:0;border-radius:8px;background:transparent;font-size:19px;min-width:36px;line-height:1;font-weight:600}
 .vm-stage-actions .vm-fit,.vm-stage .vm-expand{font-size:12px;padding:0 10px}
 .vm-stage .vm-expand{right:14px;background:#fffcf4ee;border:1px solid #c5ccba}
-.vm-stage-actions button:hover,.vm-expand:hover,.vm-switch button:not([aria-pressed=true]):hover{background:#e2ead8}
-.vm-card button:focus-visible,.vm-card select:focus-visible,.vm-plan button:focus-visible,.vm-stage:focus-visible{outline:3px solid #af7134;outline-offset:-2px}
+.vm-stage-actions button:hover,.vm-expand:hover{background:#e2ead8}
+.vm-card button:focus-visible,.vm-card select:focus-visible,.vm-stage:focus-visible{outline:3px solid #af7134;outline-offset:-2px}
 .vm-loading{position:absolute;pointer-events:none;background:#204c3c;color:#fff;padding:6px 10px;border-radius:7px;font:600 12px/1.2 system-ui,sans-serif}
 .vm-numbers{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .vm-number{position:absolute;top:0;left:0;min-width:18px;padding:1px 3px;text-align:center;border-radius:4px;border:1px solid #718268;background:#fbfaeaf2;color:#253f34;font:700 11px/1.15 system-ui,sans-serif;font-variant-numeric:tabular-nums}
@@ -30,7 +28,6 @@
 .vm-status{flex:1;color:#40584b;font-size:13px}
 .vm-help{margin:5px 18px 14px;color:#5a685c;font-size:12px;line-height:1.45}
 .vm-touch-help{display:none}
-.vm-plan{min-width:0}.vm-plan-tools{justify-content:flex-end;margin-bottom:7px;font-size:13px}
 .vm-expanded{position:fixed!important;inset:8px;z-index:1000;display:flex;flex-direction:column;border-radius:16px}
 .vm-expanded .vm-stage{flex:1;min-height:0;height:auto}
 @media(max-width:1100px){.vm-stage{height:clamp(420px,59vw,650px)}}
@@ -52,9 +49,8 @@
   .vm-close .vm-number::after{content:"";position:absolute;inset:50% auto auto 50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 }
 @media(max-width:600px),(pointer:coarse) and (max-height:520px){
-  .vm-header{gap:6px;flex-wrap:wrap}
   .vm-stage-actions{left:8px;bottom:8px}
-  .vm-stage-actions button,.vm-stage .vm-expand,.vm-switch button,.vm-selection button{min-width:44px;min-height:44px}
+  .vm-stage-actions button,.vm-stage .vm-expand,.vm-selection button{min-width:44px;min-height:44px}
   .vm-stage .vm-expand{top:8px;right:8px;bottom:auto;padding:0 12px}
   .vm-selection label{flex:1 1 100%;min-width:0}
   .vm-selection select{flex:1;min-width:0;max-width:none;min-height:44px;font-size:16px}
@@ -67,32 +63,3 @@
   .vm-expanded .vm-header,.vm-expanded .vm-selection{padding:3px 8px}
   .vm-expanded .vm-selection label{flex:0 1 45%}
 }
-
-.vm-tools,.vm-tools button,.vm-visit{display:flex;align-items:center}
-.vm-tools{gap:6px;flex-shrink:0;margin-left:auto}
-.vm-header .vm-switch{order:2}
-.vm-tools button,.vm-visit select{height:36px;border:0;background:transparent;color:#36594e;cursor:pointer;font:650 13px/1 system-ui,sans-serif}
-.vm-tools button{border-radius:9px;justify-content:center;gap:6px;min-width:36px}
-.vm-tools>button,.vm-visit{border:1px solid #d5dacb;background:#f6f7ee;border-radius:11px}
-.vm-tools>button[aria-pressed=true]{background:#e2ebdb;border-color:#b3c7b2}
-.vm-tools button:hover:not([aria-pressed=true]),.vm-visit:hover{background:#e6ecd9}
-.vm-visit{position:relative;min-width:0}
-.vm-visit svg{position:absolute;left:8px;color:#36594e;pointer-events:none}
-.vm-visit select{border-radius:11px;padding:0 6px 0 31px;width:129px;max-width:100%}
-.vm-tools svg{flex-shrink:0}
-@media(max-width:850px){
-  .vm-header{flex-wrap:wrap}
-  .vm-header .vm-switch{order:0}
-  .vm-tools{flex-basis:100%}
-  .vm-visit{margin-right:auto}
-}
-@media(max-width:600px),(pointer:coarse){
-  .vm-tools button{min-width:44px}
-  .vm-tools>button,.vm-visit select{height:44px}
-}
-@media(max-height:520px) and (orientation:landscape){
-  .vm-expanded .vm-help,.vm-expanded .vm-header h1{display:none}
-  .vm-expanded .vm-header{padding:3px 8px;flex-wrap:nowrap}
-  .vm-expanded .vm-tools{flex-basis:auto}
-}
-.vm-tools .vm-play{background:#ffdf91;color:#573a13;border-color:#deb453}
