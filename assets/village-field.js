@@ -1,5 +1,5 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {brookX} from './village-roads.js?v=detailview1';
+import {brookX} from './village-roads.js?v=life1';
 
 // Используем одни и те же изгибы для берегов, колеи и объектов вдоль них.
 const brook='-48.0 + 19.0*sin(z*.014) + 8.0*sin(z*.034+.5)';
@@ -101,7 +101,7 @@ export function createField(scene){
 }
 
 export function countrysideDetails({tree,roll}){
-  for(const z of [-170,-72,20,104,235,365]){
+  for(const z of [-170,-72,20,235,365]){
     const x=brookX(z);
     tree(x+6,z,6.6,3,false,6.2);
     tree(x+9,z+5.1,4.2,5,false,4.4);

@@ -1,13 +1,15 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
+import {buildCommons} from './village-commons.js?v=life1';
+import {siteState} from './model-status.js?v=life1';
 import {modelAnchors} from './revit-models.js?v=edu25';
 import {yards} from './yard-layouts.js?v=edu25';
-import {countrysideDetails} from './village-field.js?v=detailview1';
-import {villageRoads} from './village-roads.js?v=detailview1';
+import {countrysideDetails} from './village-field.js?v=life1';
+import {villageRoads} from './village-roads.js?v=life1';
 import {paintLawn} from './village-grass.js';
-import {scaffolding,constructionSite,albertGarden} from './village-yards.js?v=gardenlight1';
+import {scaffolding,constructionSite,albertGarden} from './village-yards.js?v=life1';
 
 // Координата z растет к югу, как вертикальная ось плана на экране.
-export function buildVillage(scene, {world, plots}, houses, assignments=new Map(), gardens=new Map()) {
+export function buildVillage(scene, {world, plots}, houses, assignments=new Map(), gardens=new Map(),life) {
   const meshes = [], batches = new Map(), vertices = [], colors = [], facePlots = [], lawnMask=[];
   const geometries = {
     box: new T.BoxGeometry(1, 1, 1),
@@ -18,6 +20,13 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
   };
   const material = new T.MeshStandardMaterial({roughness: 1, flatShading: true});
   const leaves = new T.MeshStandardMaterial({roughness:.96,vertexColors:true});
+  leaves.onBeforeCompile=shader=>{
+    shader.uniforms.wind=life.time;
+    shader.vertexShader='uniform float wind;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+      float gust=sin(1.86*wind+dot(instanceMatrix[3].xz,vec2(.34,.17)));
+      transformed.x+=.028*gust*(position.y+.84)*smoothstep(1.1,3.8,instanceMatrix[3].y);
+      #include <project_vertex>`);
+  };
   const crownPos=geometries.crown.getAttribute('position'),shades=[];
   const shade=new T.Color('#a5bdc0'),sunlit=new T.Color('#fff5cc'),leaf=new T.Color();
   for(let i=0;i<crownPos.count;i++){
@@ -112,13 +121,15 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
   for(const z of [63,171]) for(const x of [44,z===63?101.5:104,181,238,282]) {
     box(x,1.75,z-4.55,.14,3.4,.14,'#5d6e65');
     box(x,3.42,z-4.13,.14,.12,.92,'#5d6e65');
+    life.lamps.push([x,3.32,z-3.77]);
     box(x,3.40,z-3.77,.38,.16,.55,'#e1ddc2');
   }
-  promenade({triangle,box,solid,tree,beam});
+  promenade({triangle,box,solid,tree,beam},life);
   countrysideDetails({tree,roll});
   villageRoads({triangle,box,solid,beam,tree});
   const grass=['#94be68','#acd17d','#8ebe78','#a6c970','#85bb80'];
   const draw={box,solid,tree,beam};
+  buildCommons({...draw,triangle},life);
   const imported=[];
   for(const p of plots) {
     plotId=p.id;
@@ -145,7 +156,13 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
       const dx=endX-x, dz=endZ-z;
       solid('box',x+dx/2,.132,z+dz/2,Math.hypot(dx,dz),.048,.24,'#748e65',-Math.atan2(dz,dx));
     }
-    const house=houses.get(p.id);
+    const house=houses.get(p.id),state=siteState(p.id,assignments.has(p.id));
+    if(p.col%2===0){
+      const x=gateX<west+p.width/2?east-1.6:west+1.6;
+      box(x,1.81,vergeZ,.13,3.36,.13,'#465966');
+      box(x,3.54,vergeZ,.51,.18,.51,'#465966');
+      life.lamps.push([x,3.28,vergeZ]);
+    }
     const shape=house?p[modelAnchors.get(p.id)]:p.envelope;
     const xs=shape.map(pt=>pt[0]),ys=shape.map(pt=>pt[1]);
     const cx=(Math.min(...xs)+Math.max(...xs))/2,cz=world.height-(Math.min(...ys)+Math.max(...ys))/2;
@@ -153,8 +170,8 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
     if(p.tree && !yard?.trees.some(([x,z])=>Math.hypot(cx+x-p.tree[0],cz+z-world.height+p.tree[1])<2))
       tree(p.tree[0],world.height-p.tree[1],5.7,p.id);
     if(!house){
-      if(assignments.has(p.id))constructionSite(draw,cx,cz);
-      else scaffolding(draw,cx,cz,Boolean(p.row%2),6.2,4.2);
+      constructionSite(draw,cx,cz,p,state);
+      if(state!=='free')life.workers.push([cx,cz+p.inwardSign*5.98,p.inwardSign]);
       continue;
     }
     if(yard){
@@ -173,6 +190,8 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
       });
       scene.add(obj);
     }
+    if(state==='accepted')life.residents.push([gateX,walkZ]);
+    if(state==='accepted'||state==='corrected')continue;
     for(const [x,z,alongZ,length] of yard?.scaffolds??[[-4.75,0,1,8.5],[1.6,6.20,0,6.5]]){
       scaffolding(draw,cx+x,cz+z,Boolean(alongZ),length,yard?.roof[4]??5.5);
     }
@@ -198,7 +217,7 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
 }
 
 // Две части аллеи выходят на тротуары трех поперечных улиц.
-function promenade({triangle,box,solid,tree,beam}){
+function promenade({triangle,box,solid,tree,beam},life){
   const axis=118,sidewalk=4.65;
   const grove='#91bb6e',edge='#d0b095',paving='#e1c8a9',metal='#405c68',wood='#b57d51';
   function seat(x,z,side){
@@ -288,6 +307,7 @@ function promenade({triangle,box,solid,tree,beam}){
     for(let i=0;i<11;i++){
       const x=start+8+i*(end-start-16)/10;
       for(const flank of [-1,1]){
+        if(side>0&&Math.abs(x-center)<24.5||flank>0&&Math.abs(x-52)<5)continue;
         if(flank===side && Math.abs(x-center)<12)continue;
         const z=axis+flank*5.45,seed=i+(flank+1)*3;
         tree(x,z,5.6+(i%3)*.65,seed,false,4.9+i%2*.8,(i===2||i===8)&&flank===side);
@@ -303,6 +323,7 @@ function promenade({triangle,box,solid,tree,beam}){
       }
       if(i%3===0){
         const z=section(x)-side*2.7;
+        life.lamps.push([x,3.23,z]);
         box(x,1.63,z,.14,2.98,.14,metal);
         solid('trunk',x,3.23,z,.24,.44,.24,'#f3deaf');
         box(x,3.48,z,.62,.12,.62,metal);

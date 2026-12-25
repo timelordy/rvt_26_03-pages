@@ -14,3 +14,13 @@ export const modelStatus = new Map([
   [35, "received"],
   [39, "received"]
 ]);
+
+// Статус самой работы задается при проверке. Вид стройки до получения модели условный.
+export function siteState(id,assigned){
+  if(!assigned)return 'free';
+  return modelStatus.get(id)??'building';
+}
+export const stageLabels={
+  free:'Участок свободен',building:'В журнале пока нет модели',
+  received:'Модель получена',corrected:'Замечания устранены',accepted:'Работа принята'
+};

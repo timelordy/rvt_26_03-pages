@@ -1,12 +1,13 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {buildVillage} from './village-model.js?v=edu25';
-import {createField} from './village-field.js?v=detailview1';
-import {createVillageFocus} from './village-focus.js?v=detailview1';
+import {createLife} from './village-life.js?v=life1';
+import {buildVillage} from './village-model.js?v=life1';
+import {createField} from './village-field.js?v=life1';
+import {createVillageFocus} from './village-focus.js?v=life1';
 import {paintLawn} from './village-grass.js';
 import {finishHouseSurface} from './village-surfaces.js?v=skyglass1';
 import {createCloseViews} from './village-close.js?v=edu25';
 import {yards} from './yard-layouts.js?v=edu25';
-import {modelStatus} from './model-status.js?v=plots04-30';
+import {modelStatus} from './model-status.js?v=life1';
 import {modelAnchors,residentialBounds,modelVersion} from './revit-models.js?v=edu25';
 
 function finishMaterials(root,kind){
@@ -65,7 +66,7 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   renderer.shadowMap.autoUpdate=false;
   renderer.shadowMap.needsUpdate=true;
   const scene=new T.Scene();
-  scene.add(new T.HemisphereLight('#daeefd','#988b91',1.86));
+  const sky=new T.HemisphereLight();scene.add(sky);
   const {width:W,height:D}=data.world;
   const center=new T.Vector3(W/2,1.5,D/2);
   const sun=new T.DirectionalLight('#fff1ce',2.35);
@@ -83,7 +84,9 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
     const gate=houses.has(p.id) && yards[p.id]?.gate;
     return gate ? {...p,gate} : p;
   });
-  const meshes=buildVillage(scene,{...data,plots},houses,assignments,gardens);
+  const life=createLife(scene,houses,sun,sky);
+  const meshes=buildVillage(scene,{...data,plots},houses,assignments,gardens,life);
+  life.populate();
   const fitField=createField(scene);
   const focus=createVillageFocus(renderer,data.world);
   const outline=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:'#25756c',side:T.DoubleSide}));
@@ -94,13 +97,13 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   controls.minZoom=.48;controls.maxZoom=100;
   controls.enableDamping=false;controls.zoomToCursor=true;controls.screenSpacePanning=false;
   controls.rotateSpeed=.65;controls.panSpeed=.8;
-  const homeDirection=new T.Vector3(.67,1.04,1.22).normalize();
+  const homeDirection=new T.Vector3(.215,1.08,1.2).normalize();
   controls.target.copy(center);
   camera.position.copy(center).addScaledVector(homeDirection,480);
   controls.update();
   const labels=plots.map(p=>({
     element:numbers.querySelector('[data-plot-number="'+p.id+'"]'),
-    overview:new T.Vector3(p.origin[0]+p.width*.68,.55,D-p.origin[1]-p.inwardSign*4.2),
+    overview:new T.Vector3(p.origin[0]+p.width*.68,.55,D-p.origin[1]-p.inwardSign*5.2),
     gate:new T.Vector3((p.gate[0][0]+p.gate[1][0])/2,.85,D-p.origin[1]-p.inwardSign*1.1)
   }));
   const projected=new T.Vector3();
@@ -119,15 +122,45 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
       targets.set(p.id,new T.Box3().setFromCenterAndSize(center,new T.Vector3(10,4.8,9)));
     }
   }
+  const visits={
+    square:[231,1.9,116.8,46,6,18,-.21,.88,1.18],
+    cafe:[222.2,2.4,113,19,6,11,.42,.71,1.17],
+    pond:[-14,1.4,124,39,5,45,.62,1.15,1],
+    mill:[257,9,-20,23,23,17,.42,.64,1.12],
+    entry:[-5,2.2,62,20,7,19,-1.23,.86,.54],
+    market:[82,1.7,116,22,6,15,-.34,.73,1.16]
+  };
+  for(const [id,[x,y,z,w,h,d]] of Object.entries(visits)){
+    targets.set(id,new T.Box3().setFromCenterAndSize(new T.Vector3(x,y,z),new T.Vector3(w,h,d)));
+  }
   let frame=0,disposed=false,flight=null,framedId=null;
   const closeViews=createCloseViews(houses,gardens,finishMaterials,()=>{
+    life.houseLights();
     renderer.shadowMap.needsUpdate=true;redraw();
   });
   function stopFlight(){flight=null;framedId=null;}
   controls.addEventListener('start',stopFlight);
+  // Неподвижная камера не требует повторной раскладки номеров и загрузки деталей.
+  let playing=false,inView=false,timer=0,dirty=true,lastTick=0,elapsed=0;
+  function schedule(){
+    clearTimeout(timer);
+    if(playing&&inView&&!document.hidden&&!disposed){
+      timer=setTimeout(()=>{if(!frame)frame=requestAnimationFrame(draw);},host.clientWidth<600?55:38);
+    }else lastTick=0;
+  }
+  const visibility=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;schedule();});
+  visibility.observe(host);
+  document.addEventListener('visibilitychange',schedule);
   function draw(now){
     frame=0;
-    if(disposed) return;
+    if(disposed)return;
+    if(playing&&inView&&!document.hidden){
+      if(lastTick)elapsed+=Math.min(.15,(now-lastTick)*.001);
+      lastTick=now;life.update(elapsed);
+    }
+    schedule();
+    if(!dirty&&!flight){focus.render(scene,camera);return;}
+    dirty=false;
     if(flight){
       const t=Math.min(1,(now-flight.start)/320),ease=t*t*(3-2*t);
       const target=flight.from.clone().lerp(flight.to,ease);
@@ -155,7 +188,7 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
       element.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)';
     }
   }
-  function redraw(){if(!frame&&!disposed) frame=requestAnimationFrame(draw);}
+  function redraw(){dirty=true;if(!frame&&!disposed) frame=requestAnimationFrame(draw);}
   controls.addEventListener('change',redraw);
   function size(){
     const width=host.clientWidth,height=host.clientHeight;
@@ -165,7 +198,7 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
     const up=homeDirection.clone().cross(right);
     const h=(Math.abs(right.x)*W+Math.abs(right.z)*D)/aspect;
     const v=Math.abs(up.x)*W+Math.abs(up.z)*D+8;
-    const half=Math.max(h,v)*(width<600 ? .526 : .575);
+    const half=Math.max(h,v)*(width<600 ? .512 : .529);
     camera.left=-half*aspect;camera.right=half*aspect;
     camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2,Math.sqrt(2600000/(width*height))));
@@ -192,7 +225,8 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
     };
     const width=camera.right-camera.left,height=camera.top-camera.bottom;
     // Оставляем запас, чтобы углы корпуса помещались и при последующем вращении.
-    const zoom=T.MathUtils.clamp(Math.min(width*.80/extent(0),height*.75/extent(1),
+    const zoom=visits[id]?Math.min(width*.9/extent(0),height*.79/extent(1)):
+      T.MathUtils.clamp(Math.min(width*.80/extent(0),height*.75/extent(1),
       width*.91/Math.hypot(span.x,span.z),height*.85/span.length()),controls.minZoom,controls.maxZoom);
     framedId=id;
     if(animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -258,9 +292,19 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   }
   return {
     select, reset, rotate,
+    visit(id){
+      if(!visits[id])return;
+      const direction=new T.Vector3(...visits[id].slice(6)).normalize();
+      camera.position.copy(controls.target).addScaledVector(direction,480);
+      controls.update();frameTarget(id,true);
+    },
+    setPeriod(value){life.setPeriod(value);renderer.shadowMap.needsUpdate=true;redraw();},
+    setPlaying(value){playing=value;schedule();},
     zoom(factor){stopFlight();moveTo(controls.target.clone(),camera.zoom*factor);},
     destroy(){
-      disposed=true;cancelAnimationFrame(frame);resizer.disconnect();closeViews.dispose();
+      disposed=true;clearTimeout(timer);visibility.disconnect();
+      document.removeEventListener('visibilitychange',schedule);life.dispose();
+      cancelAnimationFrame(frame);resizer.disconnect();closeViews.dispose();
       canvas.removeEventListener('pointerdown',touchMode,true);
       canvas.removeEventListener('webglcontextlost',contextLost);
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);

@@ -1,13 +1,26 @@
-import {modelStatus} from './model-status.js?v=plots04-30';
+import {modelStatus,siteState,stageLabels} from './model-status.js?v=life1';
 import {modelAnchors} from './revit-models.js?v=edu25';
 
 // React и данные дает основная карта: обе версии открывают одну и ту же карточку.
 export function createVillageMap(React, Plan, data) {
   const h=React.createElement;
+  const paths={
+    day:'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+    evening:'M3 16h18M6 20h12M6 16a6 6 0 0 1 12 0M12 4v3M4 8l2 2M20 8l-2 2',
+    night:'M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10ZM18 3v5m-2.5-2.5h5',
+    labels:'M9 3 6 21M18 3l-3 18M4 9h17M3 15h17',
+    play:'M6 4v16l13-8Z',pause:'M8 5v14m8-14v14',
+    place:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0m-5 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
+  };
+  const icon=id=>h('svg',{viewBox:'0 0 24 24',width:18,height:18,fill:'none',stroke:'currentColor',
+    strokeWidth:id==='pause'?3:1.9,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},h('path',{d:paths[id]}));
   return function VillageMap(props){
     const [mode,setMode]=React.useState('3d');
     const [unavailable,setUnavailable]=React.useState(false);
     const [expanded,setExpanded]=React.useState(false);
+    const [period,setPeriod]=React.useState('day');
+    const [playing,setPlaying]=React.useState(()=>!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const [showLabels,setLabels]=React.useState(true);
     const [loading,setLoading]=React.useState(true);
     const host=React.useRef(null), numbers=React.useRef(null), scene=React.useRef(null);
     const latest=React.useRef(props), expandButton=React.useRef(null);
@@ -22,7 +35,7 @@ export function createVillageMap(React, Plan, data) {
         if(!active)return;
         setUnavailable(true);setMode('plan');setExpanded(false);
       }
-      import('./village-scene.js?v=edu25').then(async ({loadHouses,loadYards,mountVillage})=>{
+      import('./village-scene.js?v=life1').then(async ({loadHouses,loadYards,mountVillage})=>{
         if(!active)return;
         const assignments=latest.current.assignmentsByPlot;
         const [houses,gardens]=await Promise.all([loadHouses(assignments,request.signal),loadYards(assignments,request.signal)]);
@@ -33,6 +46,8 @@ export function createVillageMap(React, Plan, data) {
       }).catch(fallback);
       return ()=>{active=false;request.abort();scene.current?.destroy();scene.current=null;};
     },[mode,occupied]);
+    React.useEffect(()=>{if(!loading)scene.current?.setPeriod(period);},[period,loading]);
+    React.useEffect(()=>{if(!loading)scene.current?.setPlaying(playing);},[playing,loading]);
     React.useEffect(()=>{scene.current?.select(props.selectedId);},[props.selectedId]);
     React.useEffect(()=>{
       if(!expanded)return;
@@ -52,10 +67,8 @@ export function createVillageMap(React, Plan, data) {
       h(Plan,props));
     const plot=data.plots.find(p=>p.id===props.selectedId);
     const assigned=props.assignmentsByPlot.get(plot.id);
-    const status=assigned && modelStatus.get(plot.id);
-    const caption=status==='accepted'?'Работа принята':status==='received'?
-      (modelAnchors.has(plot.id)?'Модель получена':'Модель получена, 3D готовится'):
-      assigned?'В журнале пока нет модели':'Участок свободен';
+    const status=siteState(plot.id,Boolean(assigned));
+    const caption=stageLabels[status]+(modelStatus.has(plot.id)&&!modelAnchors.has(plot.id)?', 3D готовится':'');
     const received=[...props.assignmentsByPlot.keys()].filter(id=>modelStatus.has(id)&&modelAnchors.has(id)).length;
     function approach(id){props.onSelect(id);scene.current?.select(id,true);}
     const button=(text,label,handler,extra={})=>h('button',{type:'button',title:label,'aria-label':label,onClick:handler,...extra},text);
@@ -68,9 +81,19 @@ export function createVillageMap(React, Plan, data) {
     };
     return h('section',{className:'map-card vm-card'+(expanded?' vm-expanded':''),'aria-label':'Объемный макет поселка'},
       h('header',{className:'vm-header'},h('h1',null,'Макет поселка'),toggle),
+      h('div',{className:'vm-tools'},
+        h('div',{className:'vm-period',role:'group','aria-label':'Время суток'},
+          ...[['day','День'],['evening','Вечер'],['night','Ночь']].map(([key,title])=>
+            button([icon(key),h('span',{key:'title'},title)],title,()=>setPeriod(key),{key,'aria-pressed':period===key}))),
+        h('label',{className:'vm-visit'},icon('place'),h('select',{'aria-label':'Прогулка по поселку',disabled:loading,value:'',
+          onChange:e=>scene.current?.visit(e.target.value)},
+          ...[['','Прогулка'],['square','Площадь'],['cafe','Кофейня'],['market','Цветы'],['pond','Пруд и причал'],
+            ['mill','Мельница'],['entry','Въезд']].map(([key,title])=>h('option',{key,value:key,disabled:!key},title)))),
+        button(icon('labels'),'Номера участков',()=>setLabels(!showLabels),{'aria-pressed':showLabels}),
+        button(icon(playing?'pause':'play'),playing?'Остановить анимацию':'Включить анимацию',()=>setPlaying(!playing))),
       h('div',{className:'vm-stage',ref:host,tabIndex:0,role:'region','aria-label':'Вращаемая карта поселка',
         'aria-describedby':'vm-help',onKeyDown:keyboard},
-        h('div',{className:'vm-numbers',ref:numbers,'aria-hidden':true},
+        h('div',{className:'vm-numbers',hidden:!showLabels,ref:numbers,'aria-hidden':true},
           data.plots.map(p=>h('span',{key:p.id,'data-plot-number':p.id,
             onClick:()=>approach(p.id),className:'vm-number'+(p.id===plot.id?' vm-current':'')},p.id))),
         loading&&h('span',{className:'vm-loading',role:'status'},'Загрузка макета…'),
@@ -93,7 +116,7 @@ export function createVillageMap(React, Plan, data) {
         }},assigned?.cardId?'Открыть задание':'Открыть участок')),
       h('p',{id:'vm-help',className:'vm-help'},
         h('span',{className:'vm-touch-help'},expanded?'Поверните поселок одним пальцем, приблизьте двумя. ':'Разверните карту для вращения. '),
-        'Нажмите на дом или номер участка, чтобы приблизиться. На '+received+' из '+props.assignmentsByPlot.size+' закрепленных участков уже есть модели домов.'+
+        'Нажмите на дом или номер участка, чтобы приблизиться. На '+received+' из '+props.assignmentsByPlot.size+' закрепленных участков уже есть модели домов. Пока модели нет, стройка показана условно.'+
         (plot.id===16 && assigned?' Двор участка 16 показан по схеме задания.':'')));
   };
 }

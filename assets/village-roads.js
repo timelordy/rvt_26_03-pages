@@ -6,7 +6,7 @@ export const highwayX=z=>386+23*Math.sin(z*.010)+14*Math.sin(z*.024-.5);
 export function villageRoads({triangle,box,solid,beam,tree}){
   const bridgeX=brookX(63);
   const deckHeight=x=>.1+.94*(1-T.MathUtils.smoothstep(Math.abs(x-bridgeX),8,22));
-  function road(points,width,{dirt=false,line=false,elevation=()=>.10}={}){
+  function road(points,width,{dirt=false,line=false,elevation=()=>dirt?.073:.10}={}){
     const curve=new T.CatmullRomCurve3(points.map(([x,z])=>new T.Vector3(x,0,z)));
     const steps=Math.max(2,Math.ceil(curve.getLength()/2.8));
     const path=curve.getSpacedPoints(steps);
@@ -72,6 +72,13 @@ export function villageRoads({triangle,box,solid,beam,tree}){
     box(x,1.8,front-.43,w*.40,3.6,.18,'#655f55');
   }
   box(-138,.055,140,43,.12,31,'#bdb39b');
+  road([[257,-15.52],[256,-10],[252,-2]],3.82,{dirt:true});
+  road([[252,-7],[230,-6],[198,-7],[179,-12],[175,-18]],3.45,{dirt:true});
+  box(178,.037,-23,27,.11,19,'#c6b584');
+  barn(172,-24,10.8,12,5.25,'#b2553d','#445e69');
+  barn(185,-26,6.3,8.6,3.8,'#ce7052','#536770');
+  for(const s of [-1,1])beam([172+s*2,.24,-17.84],[172-s*2,3.53,-17.84],.16,'#f6ead0');
+  for(let i=0;i<4;i++)tree(162,-11-6*i,5.6+i%3,i,false,5.1);
   barn(-151,140,12,22,4.8,'#a67660','#747c74');
   barn(-127,148,9,13,3.4,'#a5977d','#6d787c');
   for(const x of [-146,-139]){

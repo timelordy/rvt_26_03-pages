@@ -32,7 +32,7 @@ export function createVillageFocus(renderer,world){
         vec4 view=projectionInverse*vec4(coord*2.-1.,depth*2.-1.,1.);
         vec2 ground=(cameraWorld*vec4(view.xyz/view.w,1.)).xz;
         vec2 outside=max(abs(ground-townCenter)-(townCenter-vec2(4.,6.)),0.);
-        float blur=smoothstep(1.,64.,length(outside));
+        float blur=smoothstep(1.,64.,length(outside))*smoothstep(25.,92.,min(projectionInverse[0][0],projectionInverse[1][1]));
         vec3 color=texture2D(picture,coord).rgb;
         vec2 slope=clamp(vec2(dFdx(depth),dFdy(depth)),vec2(-.3/depthSpan),vec2(.3/depthSpan));
         if(blur>.01){
