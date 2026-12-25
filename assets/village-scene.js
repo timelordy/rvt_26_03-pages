@@ -1,13 +1,13 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {buildVillage} from './village-model.js?v=dec25plots';
+import {buildVillage} from './village-model.js?v=plots04-30';
 import {createField} from './village-field.js?v=detailview1';
 import {createVillageFocus} from './village-focus.js?v=detailview1';
 import {paintLawn} from './village-grass.js';
 import {finishHouseSurface} from './village-surfaces.js?v=skyglass1';
-import {createCloseViews} from './village-close.js?v=skyglass1';
-import {yards} from './yard-layouts.js?v=dec25plots';
-import {modelStatus} from './model-status.js?v=plots18-39';
-import {modelAnchors,residentialBounds} from './revit-models.js?v=plots18-39';
+import {createCloseViews} from './village-close.js?v=plots04-30';
+import {yards} from './yard-layouts.js?v=plots04-30';
+import {modelStatus} from './model-status.js?v=plots04-30';
+import {modelAnchors,residentialBounds} from './revit-models.js?v=plots04-30';
 
 function finishMaterials(root,kind){
   const seen=new Set(),hsl={};
@@ -78,7 +78,12 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   sun.shadow.bias=-.00035;
   sun.shadow.normalBias=.10;
   scene.add(sun,sun.target);
-  const meshes=buildVillage(scene,data,houses,assignments,gardens);
+  // Подъезд и номер участка привязываем к воротам в загруженной модели.
+  const plots=data.plots.map(p=>{
+    const gate=houses.has(p.id) && yards[p.id]?.gate;
+    return gate ? {...p,gate} : p;
+  });
+  const meshes=buildVillage(scene,{...data,plots},houses,assignments,gardens);
   const fitField=createField(scene);
   const focus=createVillageFocus(renderer,data.world);
   const outline=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:'#25756c',side:T.DoubleSide}));
@@ -93,7 +98,7 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   controls.target.copy(center);
   camera.position.copy(center).addScaledVector(homeDirection,480);
   controls.update();
-  const labels=data.plots.map(p=>({
+  const labels=plots.map(p=>({
     element:numbers.querySelector('[data-plot-number="'+p.id+'"]'),
     overview:new T.Vector3(p.origin[0]+p.width*.68,.55,D-p.origin[1]-p.inwardSign*4.2),
     gate:new T.Vector3((p.gate[0][0]+p.gate[1][0])/2,.85,D-p.origin[1]-p.inwardSign*1.1)

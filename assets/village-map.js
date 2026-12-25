@@ -1,5 +1,5 @@
-import {modelStatus} from './model-status.js?v=plots18-39';
-import {modelAnchors} from './revit-models.js?v=plots18-39';
+import {modelStatus} from './model-status.js?v=plots04-30';
+import {modelAnchors} from './revit-models.js?v=plots04-30';
 
 // React и данные дает основная карта: обе версии открывают одну и ту же карточку.
 export function createVillageMap(React, Plan, data) {
@@ -22,7 +22,7 @@ export function createVillageMap(React, Plan, data) {
         if(!active)return;
         setUnavailable(true);setMode('plan');setExpanded(false);
       }
-      import('./village-scene.js?v=dec25plots').then(async ({loadHouses,loadYards,mountVillage})=>{
+      import('./village-scene.js?v=plots04-30').then(async ({loadHouses,loadYards,mountVillage})=>{
         if(!active)return;
         const assignments=latest.current.assignmentsByPlot;
         const [houses,gardens]=await Promise.all([loadHouses(assignments,request.signal),loadYards(assignments,request.signal)]);

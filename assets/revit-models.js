@@ -1,7 +1,7 @@
 // Центр привязки для опубликованных моделей. Для 13 подложка другого участка, для 16 в IFC нет участка.
 export const modelAnchors = new Map([
-  [1,'polygon'], [3,'polygon'], [10,'polygon'], [13,'envelope'], [15,'polygon'],
-  [16,'envelope'], [18,'polygon'], [24,'polygon'], [26,'polygon'], [31,'polygon'], [35,'polygon'], [39,'polygon']
+  [1,'polygon'], [3,'polygon'], [4,'polygon'], [10,'polygon'], [13,'envelope'], [15,'polygon'],
+  [16,'envelope'], [18,'polygon'], [24,'polygon'], [26,'polygon'], [30,'polygon'], [31,'polygon'], [35,'polygon'], [39,'polygon']
 ]);
 
 // Габариты жилого корпуса в координатах GLB для файлов с отдельными постройками.

@@ -1,6 +1,6 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {modelAnchors} from './revit-models.js?v=plots18-39';
-import {yards} from './yard-layouts.js?v=dec25plots';
+import {modelAnchors} from './revit-models.js?v=plots04-30';
+import {yards} from './yard-layouts.js?v=plots04-30';
 import {countrysideDetails} from './village-field.js?v=detailview1';
 import {villageRoads} from './village-roads.js?v=detailview1';
 import {paintLawn} from './village-grass.js';
@@ -109,7 +109,7 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
   for(const z of [63,171]) for(let x=22;x<299;x+=10) {
     if(Math.abs(x-158)>7) box(x,.131,z,3.2,.03,.19,'#ebe2c6');
   }
-  for(const z of [63,171]) for(const x of [44,104,181,238,282]) {
+  for(const z of [63,171]) for(const x of [44,z===63?101.5:104,181,238,282]) {
     box(x,1.75,z-4.55,.14,3.4,.14,'#5d6e65');
     box(x,3.42,z-4.13,.14,.12,.92,'#5d6e65');
     box(x,3.40,z-3.77,.38,.16,.55,'#e1ddc2');
