@@ -6,6 +6,15 @@ export const modelAnchors = new Map([
 
 // Габариты жилого корпуса в координатах GLB для файлов с отдельными постройками.
 export const residentialBounds = new Map([
-  [1,[[-6.490,-.135,-7.349],[5.204,5.532,5.871]]],
   [15,[[-5.375,0,-11.100],[6.300,7.043,1.600]]]
 ]);
+
+// Для обновленного участка все виды получают одну версию, включая двор при приближении.
+export function modelVersion(id,kind){
+  if(id===1)return 'edu25';
+  if(kind==='yard')return 'house1';
+  if(kind==='close-yard')return '';
+  if(id===16)return 'roof16a';
+  if(id===35&&kind==='plot')return 'dec25plots';
+  return 'skyglass1';
+}

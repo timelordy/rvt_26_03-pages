@@ -1,4 +1,5 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
+import {modelVersion} from './revit-models.js?v=edu25';
 import {closeModels} from './close-models.js?v=plots04-30';
 
 function release(root){
@@ -42,7 +43,8 @@ export function createCloseViews(houses,gardens,finishMaterials,changed){
     if(signal.aborted)return;
     try{
       const url=new URL('./revit/close/'+layer.key+'.glb',import.meta.url);
-      if(layer.kind==='plot')url.searchParams.set('v','skyglass1');
+      const version=modelVersion(job.id,'close-'+layer.kind);
+      if(version)url.searchParams.set('v',version);
       const [{MeshoptDecoder},response]=await Promise.all([
         import('./vendor/meshopt-decoder.js'),
         fetch(url,{signal})

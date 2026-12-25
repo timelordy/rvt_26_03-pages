@@ -1,6 +1,6 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {modelAnchors} from './revit-models.js?v=plots04-30';
-import {yards} from './yard-layouts.js?v=plots04-30';
+import {modelAnchors} from './revit-models.js?v=edu25';
+import {yards} from './yard-layouts.js?v=edu25';
 import {countrysideDetails} from './village-field.js?v=detailview1';
 import {villageRoads} from './village-roads.js?v=detailview1';
 import {paintLawn} from './village-grass.js';

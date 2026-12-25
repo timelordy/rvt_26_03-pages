@@ -1,13 +1,13 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {buildVillage} from './village-model.js?v=plots04-30';
+import {buildVillage} from './village-model.js?v=edu25';
 import {createField} from './village-field.js?v=detailview1';
 import {createVillageFocus} from './village-focus.js?v=detailview1';
 import {paintLawn} from './village-grass.js';
 import {finishHouseSurface} from './village-surfaces.js?v=skyglass1';
-import {createCloseViews} from './village-close.js?v=plots04-30';
-import {yards} from './yard-layouts.js?v=plots04-30';
+import {createCloseViews} from './village-close.js?v=edu25';
+import {yards} from './yard-layouts.js?v=edu25';
 import {modelStatus} from './model-status.js?v=plots04-30';
-import {modelAnchors,residentialBounds} from './revit-models.js?v=plots04-30';
+import {modelAnchors,residentialBounds,modelVersion} from './revit-models.js?v=edu25';
 
 function finishMaterials(root,kind){
   const seen=new Set(),hsl={};
@@ -38,7 +38,7 @@ async function loadGeometry(ids,kind,signal) {
   const loader = new T.GLTFLoader();
   const entries = await Promise.all(ids.map(async id => {
     const url = new URL('./revit/'+kind+'-' + String(id).padStart(2,'0') + '.glb', import.meta.url);
-    url.searchParams.set('v',kind==='yard'?'house1':id===35?'dec25plots':id===16?'roof16a':'skyglass1');
+    url.searchParams.set('v',modelVersion(id,kind));
     const response = await fetch(url, {signal});
     if (!response.ok) throw new Error('Не удалось загрузить модель участка ' + id);
     const gltf = await loader.parseAsync(await response.arrayBuffer(), '');
