@@ -68,14 +68,12 @@
   .vm-expanded .vm-selection label{flex:0 1 45%}
 }
 
-.vm-tools,.vm-period,.vm-tools button,.vm-visit{display:flex;align-items:center}
-.vm-tools{padding:0 18px 12px;gap:7px;flex-shrink:0}
+.vm-tools,.vm-tools button,.vm-visit{display:flex;align-items:center}
+.vm-tools{gap:6px;flex-shrink:0;margin-left:auto}
+.vm-header .vm-switch{order:2}
 .vm-tools button,.vm-visit select{height:36px;border:0;background:transparent;color:#36594e;cursor:pointer;font:650 13px/1 system-ui,sans-serif}
 .vm-tools button{border-radius:9px;justify-content:center;gap:6px;min-width:36px}
-.vm-period,.vm-tools>button,.vm-visit{border:1px solid #d5dacb;background:#f6f7ee;border-radius:11px}
-.vm-period{padding:2px;gap:2px;margin-right:auto}
-.vm-period button{height:32px;padding:0 11px}
-.vm-period button[aria-pressed=true]{color:white;background:#2c5948}
+.vm-tools>button,.vm-visit{border:1px solid #d5dacb;background:#f6f7ee;border-radius:11px}
 .vm-tools>button[aria-pressed=true]{background:#e2ebdb;border-color:#b3c7b2}
 .vm-tools button:hover:not([aria-pressed=true]),.vm-visit:hover{background:#e6ecd9}
 .vm-visit{position:relative;min-width:0}
@@ -83,30 +81,18 @@
 .vm-visit select{border-radius:11px;padding:0 6px 0 31px;width:129px;max-width:100%}
 .vm-tools svg{flex-shrink:0}
 @media(max-width:850px){
-  .vm-period button span{display:none}
-  .vm-period button{padding:0 5px}
+  .vm-header{flex-wrap:wrap}
+  .vm-header .vm-switch{order:0}
+  .vm-tools{flex-basis:100%}
+  .vm-visit{margin-right:auto}
 }
 @media(max-width:600px),(pointer:coarse){
-  .vm-tools{padding:0 9px 9px;gap:4px}
-  .vm-tools button{min-width:42px}
+  .vm-tools button{min-width:44px}
   .vm-tools>button,.vm-visit select{height:44px}
-  .vm-period button{height:40px}
-  .vm-visit select{width:109px;padding:0 1px 0 24px;font-size:12px}
-  .vm-visit svg{left:5px;width:16px}
-}
-@media(max-width:409px){
-  .vm-visit select{width:91px;padding-left:4px}
-  .vm-visit svg{display:none}
-  .vm-tools button{min-width:38px}
-  .vm-tools{padding-inline:6px;gap:3px}
-}
-@media(max-width:340px){
-  .vm-tools button{min-width:34px}
-  .vm-tools{padding-inline:3px;gap:2px}
 }
 @media(max-height:520px) and (orientation:landscape){
-  .vm-expanded .vm-help,.vm-expanded .vm-header{display:none}
-  .vm-expanded .vm-tools{padding:3px 8px}
+  .vm-expanded .vm-help,.vm-expanded .vm-header h1{display:none}
+  .vm-expanded .vm-header{padding:3px 8px;flex-wrap:nowrap}
+  .vm-expanded .vm-tools{flex-basis:auto}
 }
 .vm-tools .vm-play{background:#ffdf91;color:#573a13;border-color:#deb453}
-@media(min-width:851px){.vm-tools .vm-play::after{content:"Оживить"} .vm-tools .vm-play{padding-inline:10px}}

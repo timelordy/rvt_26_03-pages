@@ -1,6 +1,6 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {createLife} from './village-life.js?v=walk2';
-import {buildVillage} from './village-model.js?v=walk2';
+import {createLife} from './village-life.js?v=light3';
+import {buildVillage} from './village-model.js?v=light3';
 import {createField} from './village-field.js?v=life1';
 import {createVillageFocus} from './village-focus.js?v=life1';
 import {paintLawn} from './village-grass.js';
@@ -148,9 +148,14 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
       timer=setTimeout(()=>{if(!frame)frame=requestAnimationFrame(draw);},host.clientWidth<600?55:38);
     }else lastTick=0;
   }
-  const visibility=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;schedule();});
+  const visibility=new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;resume();});
   visibility.observe(host);
-  document.addEventListener('visibilitychange',schedule);
+  function refreshLight(){
+    if(!document.hidden&&inView&&life.daylight()){renderer.shadowMap.needsUpdate=true;redraw();}
+  }
+  function resume(){refreshLight();schedule();}
+  const lightTimer=setInterval(refreshLight,60000);
+  document.addEventListener('visibilitychange',resume);
   function draw(now){
     frame=0;
     if(disposed)return;
@@ -298,12 +303,11 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
       camera.position.copy(controls.target).addScaledVector(direction,480);
       controls.update();frameTarget(id,true);
     },
-    setPeriod(value){life.setPeriod(value);renderer.shadowMap.needsUpdate=true;redraw();},
     setPlaying(value){playing=value;schedule();},
     zoom(factor){stopFlight();moveTo(controls.target.clone(),camera.zoom*factor);},
     destroy(){
       disposed=true;clearTimeout(timer);visibility.disconnect();
-      document.removeEventListener('visibilitychange',schedule);life.dispose();
+      clearInterval(lightTimer);document.removeEventListener('visibilitychange',resume);life.dispose();
       cancelAnimationFrame(frame);resizer.disconnect();closeViews.dispose();
       canvas.removeEventListener('pointerdown',touchMode,true);
       canvas.removeEventListener('webglcontextlost',contextLost);

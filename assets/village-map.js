@@ -5,9 +5,6 @@ import {modelAnchors} from './revit-models.js?v=edu25';
 export function createVillageMap(React, Plan, data) {
   const h=React.createElement;
   const paths={
-    day:'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
-    evening:'M3 16h18M6 20h12M6 16a6 6 0 0 1 12 0M12 4v3M4 8l2 2M20 8l-2 2',
-    night:'M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10ZM18 3v5m-2.5-2.5h5',
     labels:'M9 3 6 21M18 3l-3 18M4 9h17M3 15h17',
     play:'M6 4v16l13-8Z',pause:'M8 5v14m8-14v14',
     place:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0m-5 0a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
@@ -18,7 +15,6 @@ export function createVillageMap(React, Plan, data) {
     const [mode,setMode]=React.useState('3d');
     const [unavailable,setUnavailable]=React.useState(false);
     const [expanded,setExpanded]=React.useState(false);
-    const [period,setPeriod]=React.useState('day');
     const [playing,setPlaying]=React.useState(()=>!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const [showLabels,setLabels]=React.useState(true);
     const [loading,setLoading]=React.useState(true);
@@ -35,7 +31,7 @@ export function createVillageMap(React, Plan, data) {
         if(!active)return;
         setUnavailable(true);setMode('plan');setExpanded(false);
       }
-      import('./village-scene.js?v=walk2').then(async ({loadHouses,loadYards,mountVillage})=>{
+      import('./village-scene.js?v=light3').then(async ({loadHouses,loadYards,mountVillage})=>{
         if(!active)return;
         const assignments=latest.current.assignmentsByPlot;
         const [houses,gardens]=await Promise.all([loadHouses(assignments,request.signal),loadYards(assignments,request.signal)]);
@@ -46,7 +42,6 @@ export function createVillageMap(React, Plan, data) {
       }).catch(fallback);
       return ()=>{active=false;request.abort();scene.current?.destroy();scene.current=null;};
     },[mode,occupied]);
-    React.useEffect(()=>{if(!loading)scene.current?.setPeriod(period);},[period,loading]);
     React.useEffect(()=>{if(!loading)scene.current?.setPlaying(playing);},[playing,loading]);
     React.useEffect(()=>{scene.current?.select(props.selectedId);},[props.selectedId]);
     React.useEffect(()=>{
@@ -80,17 +75,14 @@ export function createVillageMap(React, Plan, data) {
       if(actions[e.key]){e.preventDefault();actions[e.key]();}
     };
     return h('section',{className:'map-card vm-card'+(expanded?' vm-expanded':''),'aria-label':'Объемный макет поселка'},
-      h('header',{className:'vm-header'},h('h1',null,'Макет поселка'),toggle),
+      h('header',{className:'vm-header'},h('h1',null,'Макет поселка'),toggle,
       h('div',{className:'vm-tools'},
-        h('div',{className:'vm-period',role:'group','aria-label':'Время суток'},
-          ...[['day','День'],['evening','Вечер'],['night','Ночь']].map(([key,title])=>
-            button([icon(key),h('span',{key:'title'},title)],title,()=>setPeriod(key),{key,'aria-pressed':period===key}))),
         h('label',{className:'vm-visit'},icon('place'),h('select',{'aria-label':'Прогулка по поселку',disabled:loading,value:'',
           onChange:e=>scene.current?.visit(e.target.value)},
           ...[['','Прогулка'],['square','Площадь'],['canteen','Добрая столовая'],['market','Цветы'],['pond','Пруд и причал'],
             ['mill','Мельница'],['entry','Въезд']].map(([key,title])=>h('option',{key,value:key,disabled:!key},title)))),
         button(icon('labels'),'Номера участков',()=>setLabels(!showLabels),{'aria-pressed':showLabels}),
-        button(icon(playing?'pause':'play'),playing?'Остановить анимацию':'Включить анимацию',()=>setPlaying(!playing),{className:playing?'':'vm-play'})),
+        button(icon(playing?'pause':'play'),playing?'Остановить анимацию':'Включить анимацию',()=>setPlaying(!playing),{className:playing?'':'vm-play'}))),
       h('div',{className:'vm-stage',ref:host,tabIndex:0,role:'region','aria-label':'Вращаемая карта поселка',
         'aria-describedby':'vm-help',onKeyDown:keyboard},
         h('div',{className:'vm-numbers',hidden:!showLabels,ref:numbers,'aria-hidden':true},

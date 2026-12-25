@@ -171,7 +171,6 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
       tree(p.tree[0],world.height-p.tree[1],5.7,p.id);
     if(!house){
       constructionSite(draw,cx,cz,p,state);
-      if(state!=='free')life.workers.push([cx,cz+p.inwardSign*5.98,p.inwardSign]);
       continue;
     }
     if(yard){
@@ -190,7 +189,6 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
       });
       scene.add(obj);
     }
-    if(state==='accepted')life.residents.push([gateX,walkZ]);
     if(state==='accepted'||state==='corrected')continue;
     for(const [x,z,alongZ,length] of yard?.scaffolds??[[-4.75,0,1,8.5],[1.6,6.20,0,6.5]]){
       scaffolding(draw,cx+x,cz+z,Boolean(alongZ),length,yard?.roof[4]??5.5);
@@ -279,13 +277,20 @@ function promenade({triangle,box,solid,tree,beam},life){
       seat(center-1.6,z,-1);seat(center+1.6,z,-1);
       flowerStall(center-7.15,z+.55);
     }else{
-      const z=pocket+1.5;
-      solid('roll',center,.36,z,2.38,.38,1.80,'#f3d9b8');
-      solid('roll',center,.57,z,2.13,.05,1.56,'#70c8d0');
-      solid('trunk',center,.93,z,.31,.86,.31,'#c9b394');
-      solid('roll',center,1.32,z,.90,.20,.90,'#eed5b2');
-      solid('roll',center,1.43,z,.81,.04,.81,'#94dce1');
-      solid('crown',center,1.63,z,.11,.25,.11,'#e5f7ec');
+      const z=pocket+1.05;
+      solid('roll',center,.31,z,2.52,.27,2.52,'#d7ad87');
+      solid('roll',center,.46,z,2.58,.13,2.58,'#ffe7c1');
+      solid('roll',center,.54,z,2.34,.08,2.34,'#75874e');
+      for(let j=0;j<20;j++){
+        const a=j*Math.PI/10,x=center+1.89*Math.cos(a),pz=z+1.89*Math.sin(a);
+        solid('crown',x,.67,pz,.49,.32,.49,'#67954d');
+        solid('crown',x,.91,pz,.294,.209,.294,j%2?'#ee8590':'#fff0b0');
+      }
+      for(let j=0;j<7;j++){
+        const a=j*2*Math.PI/7;
+        solid('crown',center+Math.cos(a),.84,z+Math.sin(a),.61,.53,.61,'#50905a');
+      }
+      solid('crown',center,1.02,z,.82,.71,.82,'#85b659');
       seat(center-4.8,pocket+1.65,1);seat(center+4.8,pocket+1.65,1);
     }
     for(let i=0;i<11;i++){
