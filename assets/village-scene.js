@@ -1,6 +1,6 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {createLife} from './village-life.js?v=light3';
-import {buildVillage} from './village-model.js?v=light3';
+import {createLife} from './village-life.js?v=summer4';
+import {buildVillage} from './village-model.js?v=summer4';
 import {createField} from './village-field.js?v=life1';
 import {createVillageFocus} from './village-focus.js?v=life1';
 import {paintLawn} from './village-grass.js';

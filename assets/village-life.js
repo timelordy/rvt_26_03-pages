@@ -1,15 +1,13 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
 import {modelStatus} from './model-status.js?v=life1';
 
-// Высота солнца для Казани. Дата и часы в UTC, часовой пояс устройства не влияет.
+// На макете всегда 21 июня в Казани. Время берем с часов устройства в UTC.
+// Для 21 июня по формулам NOAA склонение ≈ 23,45°, поправка времени ≈ −1,33 минуты.
 // https://gml.noaa.gov/grad/solcalc/solareqns.PDF
 function sunHeight(now){
   const rad=Math.PI/180,latitude=55.79*rad,longitude=49.12;
-  const year=now.getUTCFullYear(),start=Date.UTC(year,0,1);
-  const a=2*Math.PI*(now-start-43200000)/(Date.UTC(year+1,0,1)-start);
+  const tilt=23.45*rad,minutes=-1.33;
   const {sin,cos}=Math;
-  const minutes=229.18*(.000075+.001868*cos(a)-.032077*sin(a)-.014615*cos(2*a)-.040849*sin(2*a));
-  const tilt=.006918-.399912*cos(a)+.070257*sin(a)-.006758*cos(2*a)+.000907*sin(2*a)-.002697*cos(3*a)+.00148*sin(3*a);
   const utcMinutes=now.getUTCHours()*60+now.getUTCMinutes();
   const angle=((utcMinutes+minutes)/4+longitude-180)*rad;
   return Math.asin(sin(latitude)*sin(tilt)+cos(latitude)*cos(tilt)*cos(angle))/rad;
@@ -17,7 +15,7 @@ function sunHeight(now){
 
 // Знаки, окна и ореолы собираются один раз. Текстуры принадлежат конкретной сцене.
 export function createLife(scene,houses,sun,sky,redraw){
-  const textures=[],lamps=[],windows=[],smoke=[],time={value:0};
+  const textures=[],lamps=[],windows=[],time={value:0};
   const paint=(w,h,draw)=>{
     const canvas=document.createElement('canvas');
     canvas.width=w;canvas.height=h;draw(canvas.getContext('2d'));
@@ -75,7 +73,7 @@ export function createLife(scene,houses,sun,sky,redraw){
     bulbs=lights('lanterns',new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial(),
       lamps.map(([x,y,z])=>[x,y,z,.292,.31,.292]));
     panes=lights('shop-glass',new T.BoxGeometry(),new T.MeshBasicMaterial(),windows);
-    animate=motion(scene,smoke);
+    animate=motion(scene);
     animate(0);daylight();
   }
   function houseLights(){
@@ -109,12 +107,12 @@ export function createLife(scene,houses,sun,sky,redraw){
     panes.material.color.set('#84bdcf').lerp(new T.Color('#ffcd72'),lampsOn);
     houseLights();return true;
   }
-  return {lamps,windows,smoke,sign,canteen,time,populate,daylight,houseLights,
+  return {lamps,windows,sign,canteen,time,populate,daylight,houseLights,
     update(t){time.value=t;animate(t);},dispose(){poster.onload=null;textures.forEach(t=>t.dispose());}};
 }
 
 // Для каждой формы число движущихся деталей постоянно. Цвет задается в первом кадре.
-function motion(scene,smoke){
+function motion(scene){
   const obj=new T.Object3D(),a=new T.Vector3(),v=new T.Vector3(),up=new T.Vector3(0,1,0);
   const matte=new T.MeshStandardMaterial({flatShading:true,roughness:.9});
   const shapes=[];
@@ -130,8 +128,6 @@ function motion(scene,smoke){
   const rail=batch('movement',new T.BoxGeometry());
   const round=batch('scenery',new T.IcosahedronGeometry(1,1));
   const shine=batch('ripples',new T.BoxGeometry(),new T.MeshBasicMaterial());
-  const cloud=batch('steam',new T.IcosahedronGeometry(1,0),
-    new T.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:.28}));
   function oval(p,x,y,z,c,shape=round){
     obj.position.fromArray(p);obj.rotation.set(0,0,0);obj.scale.set(x,y,z);shape(c);
   }
@@ -158,10 +154,6 @@ function motion(scene,smoke){
       const x=157+133*Math.sin(t*.046)+Math.abs(i-3)*2.12,z=103+62*Math.sin(.072*t+.4)+i*2.15;
       const y=20+1.94*Math.sin(t+.62*i);
       for(const s of [-1,1])line([x,y,z],[x+.25,y+.53*Math.sin(5.2*t+i),z+s*1.04],.148,navy);
-    }
-    for(const [x,y,z] of smoke)for(let i=0;i<6;i++){
-      const k=(i/6+t*.247)%1,r=.29+1.2*k;
-      oval([x+3.1*k*k,y+6.6*k,z+.28*Math.sin(k*9)],r,.76*r,r,'#f8f6e8',cloud);
     }
     for(let i=0;i<44;i++){
       const u=Math.sin(i*1.139),v=Math.cos(i*1.139),r=(i%9+1)/11;

@@ -1,5 +1,5 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {buildCommons} from './village-commons.js?v=walk2';
+import {buildCommons} from './village-commons.js?v=summer4';
 import {siteState} from './model-status.js?v=life1';
 import {modelAnchors} from './revit-models.js?v=edu25';
 import {yards} from './yard-layouts.js?v=edu25';
@@ -256,6 +256,7 @@ function promenade({triangle,box,solid,tree,beam},life){
     box(center,.045,axis,end-start,.07,15.2,grove);
     // У площадки полотно слегка изгибается. Каменная кромка идет по тому же профилю.
     const section=x=>{
+      if(side>0)return axis;
       const bend=Math.max(0,1-Math.abs(x-center)/38);
       return axis-side*.95*bend*bend*(3-2*bend);
     };
@@ -266,10 +267,9 @@ function promenade({triangle,box,solid,tree,beam},life){
         triangle(a,b,c,color);triangle(a,c,d,color);
       }
     }
-    const pocket=axis+side*2.7;
-    oval(center,pocket,9.1,4.7,.164,edge);
-    oval(center,pocket,8.75,4.38,.174,paving);
     if(side<0){
+      oval(center,axis-2.7,9.1,4.7,.164,edge);
+      oval(center,axis-2.7,8.75,4.38,.174,paving);
       const z=axis-4.9;
       for(const dx of [-3.6,3.6])for(const dz of [-1.25,1.25])box(center+dx,1.69,z+dz,.22,3.04,.22,wood);
       for(const dz of [-1.25,1.25])box(center,3.16,z+dz,8.2,.26,.23,wood);
@@ -277,21 +277,7 @@ function promenade({triangle,box,solid,tree,beam},life){
       seat(center-1.6,z,-1);seat(center+1.6,z,-1);
       flowerStall(center-7.15,z+.55);
     }else{
-      const z=pocket+1.05;
-      solid('roll',center,.31,z,2.52,.27,2.52,'#d7ad87');
-      solid('roll',center,.46,z,2.58,.13,2.58,'#ffe7c1');
-      solid('roll',center,.54,z,2.34,.08,2.34,'#75874e');
-      for(let j=0;j<20;j++){
-        const a=j*Math.PI/10,x=center+1.89*Math.cos(a),pz=z+1.89*Math.sin(a);
-        solid('crown',x,.67,pz,.49,.32,.49,'#67954d');
-        solid('crown',x,.91,pz,.294,.209,.294,j%2?'#ee8590':'#fff0b0');
-      }
-      for(let j=0;j<7;j++){
-        const a=j*2*Math.PI/7;
-        solid('crown',center+Math.cos(a),.84,z+Math.sin(a),.61,.53,.61,'#50905a');
-      }
-      solid('crown',center,1.02,z,.82,.71,.82,'#85b659');
-      seat(center-4.8,pocket+1.65,1);seat(center+4.8,pocket+1.65,1);
+      for(const x of [222,229,236,243,250])seat(x,122.4,1);
     }
     for(let i=0;i<11;i++){
       const x=start+8+i*(end-start-16)/10;

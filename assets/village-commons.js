@@ -30,26 +30,21 @@ export function buildCommons({box,solid,tree,beam,triangle},life){
       box(...point(i,2),.16,3.33,.16,cream);
       if(i%4){
         for(const y of [.65,1.39,3.38])beam(point(i,y),point(i+1,y),.13,cream);
-        for(let j=1;j<5;j++)beam(point(i+j/5,.63,2.31),point(i+j/5,1.4,2.31),.075,cream);
       }
-      triangle(point(i,3.55,3.18),point(i+1,3.55,3.18),[x,5.46,z],i%2?'#418b80':pine);
-      beam(point(i,3.55,3.18),[x,5.46,z],.085,'#4e8d80');
+      triangle(point(i,3.55,3.18),point(i+1,3.55,3.18),[x,5.46,z],pine);
     }
     disc(x,5.58,z,.13,.42,sun);
     for(const s of [-1,1])box(x+s*1.83,.77,z,.56,.47,1.95,timber);
     life.lamps.push([x,3.36,z]);
   }
-  function terrace(x,z,tint){
+  function terrace(x,z){
     disc(x,.71,z,.085,1.05,iron);disc(x,1.18,z,.77,.13,cream);
     for(const s of [-1,1]){
       box(x+s*1.13,.53,z,.59,.63,.66,pine);
       box(x+s*1.4,1.09,z,.09,.69,.66,pine);
     }
-    disc(x,1.99,z,.049,1.66,iron);
-    for(let i=0;i<12;i++){
-      const edge=k=>[x+1.67*Math.cos(k*Math.PI/6),2.65,z+1.67*Math.sin(k*Math.PI/6)];
-      triangle(edge(i),edge(i+1),[x,3.28,z],i%2?cream:tint);
-    }
+    disc(x,1.97,z,.05,1.66,iron);
+    solid('fir',x,2.94,z,1.86,.6,1.86,cream);
   }
   // Небольшие строения с вальмовой кровлей и окнами на улицу.
   function pavilion(x,z,w,d,h,wall,roof){
@@ -76,17 +71,11 @@ export function buildCommons({box,solid,tree,beam,triangle},life){
 
   box(231,.093,116.41,47,.046,18.3,'#e0c495');
   box(231,.12,116.41,46.36,.017,17.7,'#f1dab3');
-  for(let i=-5;i<=5;i++)box(231+4*i,.132,116.41,.054,.005,17.7,'#c7ab8e');
   pavilion(220,111.26,10.6,6.1,4.52,'#f6bb75',tile);
   box(216.5,5.93,110.8,.93,2.16,.93,'#9b5042');
   box(216.5,6.98,110.8,1.16,.33,1.16,cream);
-  life.smoke.push([216.5,7.2,110.8]);
-  for(let i=-6;i<=6;i++){
-    const tint=i%2?cream:'#ffb719';
-    box(220+i*.81,3.34,115.03,.81,.19,1.66,tint);
-    box(220+i*.81,3.18,115.83,.81,.32,.13,tint);
-    solid('crown',220+i*.81,3.03,115.83,.402,.16,.085,tint);
-  }
+  box(220,3.34,115.03,10.54,.18,1.66,cream);
+  box(220,3.18,115.83,10.54,.3,.13,'#eca51d');
   box(220,4.52,115.03,9.98,1.81,.22,'#bb3730');
   for(const s of [-1,1]){
     box(220+s*4.32,3.56,115.03,.12,.32,.12,iron);
@@ -94,19 +83,24 @@ export function buildCommons({box,solid,tree,beam,triangle},life){
   }
   box(223.76,1.48,115.94,2.1,2.1,.17,'#e5a331');
   life.canteen(220,115.17);
-  terrace(228.2,112.85,tile);terrace(232.42,112.85,pine);terrace(210.98,112.9,sun);
+  terrace(228.2,112.85);terrace(232.42,112.85);
   gazebo(215.45,122.33);gazebo(51.9,122.45);
-  bed(222,124.44,5);bed(230.5,108.65,7);bed(246,123.78,10);
-  for(const x of [208.8,225.9,235.1,252.95])lamp(x,114.65);
-  for(const x of [211,238.7,251])lamp(x,121.38);
+  for(const x of [222,229,236,243,250]){
+    box(x,.33,124.15,5.6,.4,1.48,'#dabb95');
+    box(x,.714,124.15,5.24,.46,1.15,'#639952');
+  }
+  for(const x of [209.5,225.9,235.1,252.95])lamp(x,114.65);
+  for(const x of [210,226.28,239.5,253.5])lamp(x,122.45);
   for(const x of [211.5,235.8,253.55])tree(x,108.92,5.9,Math.round(x),false,4.35,x>240);
+  for(const x of [218.78,232.5,246.5])tree(x,124,4.35,Math.round(x),false,3.5);
+  tree(211,113,4.6,2,false,4.2);
 
   // Мягкое покрытие, горка со ступенями и две качели.
   box(244.77,.15,111.55,14.7,.06,7.87,'#79b9ac');
   disc(240.94,.19,111.55,3.26,.035,'#edc987');
   box(240,1.14,110.72,2.21,2.01,2.24,sky);
   for(const s of [-1,1]){
-    for(const d of [-1,1])box(240+s,2.11,110.72+d,.14,4, .14,rose);
+    for(const d of [-1,1])box(240+s,1.92,110.72+d,.14,3.55,.14,rose);
     beam([239.2,2.21,110.72+s*.86],[236.94,.24,110.72+s*.86],.14,iron);
     for(const dx of [-1.36,1.36])beam([247+dx,3.72,111.4],[247+dx,.19,111.4+s*1.51],.17,timber);
     box(247+s*.65,1.01,111.4,.86,.14,.56,rose);
@@ -116,7 +110,6 @@ export function buildCommons({box,solid,tree,beam,triangle},life){
   for(let i=-4;i<=4;i++)beam([240+i*.15,2.2,111.75],[240+i*.15,.35,114.64],.16,sun);
   solid('fir',240,4.23,110.72,1.99,1.59,1.99,rose,.39);
   box(247,3.66,111.4,3.41,.24,.25,pine);
-  for(const x of [241.8,246.3,250.8])terrace(x,121.05,x===246.3?rose:pine);
 
   // Западный въезд между мостом и первым перекрестком.
   box(-4,.059,55.25,10.6,.18,7.56,'#dac7a9');
