@@ -13,6 +13,7 @@ export const residentialBounds = new Map([
 export function modelVersion(id,kind){
   if(id===11||id===18||id===21)return 'dec28a';
   if(id===13||id===37)return 'amir1';
-  if(id===4||(id===26||id===39)&&(kind==='yard'||kind==='close-yard'))return 'lawn2';
+  if(id===26)return 'stef26';
+  if(id===4||id===39&&(kind==='yard'||kind==='close-yard'))return 'lawn2';
   return 'revitRGB1';
 }
