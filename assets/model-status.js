@@ -9,6 +9,7 @@ export const modelStatus = new Map([
   [16, "received"],
   [18, "accepted"],
   [21, "received"],
+  [22, "received"],
   [24, "received"],
   [26, "received"],
   [30, "received"],
