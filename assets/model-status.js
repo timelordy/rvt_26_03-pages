@@ -1,5 +1,5 @@
 export const modelStatus = new Map([
-  [1, "received"],
+  [1, "accepted"],
   [3, "received"],
   [4, "accepted"],
   [10, "received"],
