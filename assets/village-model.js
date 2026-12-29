@@ -1,7 +1,7 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
 import {buildCommons} from './village-commons.js?v=lights1';
 import {siteState} from './model-status.js?v=ars22';
-import {modelAnchors} from './revit-models.js?v=lights1';
+import {modelAnchors} from './revit-models.js?v=stef26b';
 import {yards} from './yard-layouts.js?v=ars22';
 import {countrysideDetails} from './village-field.js?v=lights1';
 import {villageRoads} from './village-roads.js?v=life1';
