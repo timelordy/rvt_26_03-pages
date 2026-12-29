@@ -69,7 +69,7 @@ export function createLife(scene,houses,sun,sky,redraw){
     });
     glow=lights('pools',new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),
       new T.MeshBasicMaterial({map:pool,transparent:true,opacity:.68,depthWrite:false}),
-      [...lamps.map(([x,,z])=>[x,.224,z,10,1,10]),[220,.227,115.5,13,1,8]]);
+      [[220,.227,115.5,13,1,8]]);
     bulbs=lights('lanterns',new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial(),
       lamps.map(([x,y,z])=>[x,y,z,.292,.31,.292]));
     panes=lights('shop-glass',new T.BoxGeometry(),new T.MeshBasicMaterial(),windows);
@@ -78,9 +78,9 @@ export function createLife(scene,houses,sun,sky,redraw){
   }
   function houseLights(){
     for(const [id,house] of houses){
-      if(modelStatus.get(id)!=='accepted')continue;
+      const intensity=modelStatus.get(id)==='accepted'?warmth:0;
       house.traverse(part=>{
-        if(part.material?.name==='FacadeGlass')part.material.emissive.set(0xffb451).multiplyScalar(warmth);
+        if(part.material?.name==='FacadeGlass')part.material.emissive.setRGB(intensity,0,0);
       });
     }
   }
@@ -89,7 +89,7 @@ export function createLife(scene,houses,sun,sky,redraw){
     const day=T.MathUtils.smoothstep(altitude,0,9);
     const night=1-T.MathUtils.smoothstep(altitude,-6,0);
     const dusk=1-day-night;
-    const lampsOn=1-T.MathUtils.smoothstep(altitude,-2,4);
+    const lampsOn=1-T.MathUtils.smoothstep(altitude,-1,5);
     if(day===lastDay&&night===lastNight)return false;
     lastDay=day;lastNight=night;warmth=lampsOn;
     // Дневной, сумеречный и ночной свет плавно сменяют друг друга.
@@ -97,17 +97,18 @@ export function createLife(scene,houses,sun,sky,redraw){
     blend(sky.color,'#daeefd','#b9bce9','#859fef');
     blend(sky.groundColor,'#988b91','#ae7c90','#8469a0');
     blend(sun.color,'#fff1ce','#ffb369','#a7c7ff');
-    sky.intensity=1.86*day+1.42*dusk+.83*night;
-    sun.intensity=2.35*day+2.45*dusk+.66*night;
+    sky.intensity=1.94*day+1.38*dusk+.74*night;
+    sun.shadow.intensity=.80*day+.84*dusk+.48*night;
+    sun.intensity=2.23*day+2.29*dusk+.55*night;
     sun.shadow.bias=-.00035-.00039*dusk;
     sun.position.set(-116*day-182*dusk+96*night,155*day+77*dusk+160*night,90*day+32*dusk-80*night);
     sun.position.setLength(224).add(sun.target.position);
-    glow.visible=lampsOn>0;glow.material.opacity=lampsOn*(.51+.26*night);
+    glow.visible=lampsOn>0;glow.material.opacity=lampsOn*(.43+.20*night);
     bulbs.material.color.set('#f3deaf').lerp(new T.Color('#fff5b0'),lampsOn);
     panes.material.color.set('#84bdcf').lerp(new T.Color('#ffcd72'),lampsOn);
     houseLights();return true;
   }
-  return {lamps,windows,sign,canteen,time,populate,daylight,houseLights,
+  return {lamps,windows,sign,canteen,time,populate,daylight,houseLights,get evening(){return warmth;},
     update(t){time.value=t;animate(t);},dispose(){poster.onload=null;textures.forEach(t=>t.dispose());}};
 }
 

@@ -1,9 +1,9 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {buildCommons} from './village-commons.js?v=summer4';
+import {buildCommons} from './village-commons.js?v=lights1';
 import {siteState} from './model-status.js?v=ars22';
-import {modelAnchors} from './revit-models.js?v=ars22b';
+import {modelAnchors} from './revit-models.js?v=lights1';
 import {yards} from './yard-layouts.js?v=ars22';
-import {countrysideDetails} from './village-field.js?v=life1';
+import {countrysideDetails} from './village-field.js?v=lights1';
 import {villageRoads} from './village-roads.js?v=life1';
 import {paintLawn} from './village-grass.js';
 import {scaffolding,constructionSite,albertGarden} from './village-yards.js?v=life1';
@@ -77,24 +77,27 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
   }
   const greens=['#69a54e','#84b657','#49966a','#a7c660','#5ca65e','#78ad72'];
   const petals=['#dc8eaa','#f9b6bd','#eea2b3','#ffc7b6'];
-  function tree(x, z, size, seed, conifer = false, width, flowering=false) {
-    const palette=flowering?petals:greens,tint=palette[seed%palette.length];
+  function tree(x, z, size, seed, conifer = false, width, flowering=false,base=0,birch=false) {
+    const palette=birch?['#8db852','#b7cd63','#a0c565']:flowering?petals:greens,tint=palette[seed%palette.length];
     const w=width ? width/(conifer ? .62 : .86) : size;
     if(size<1.6){
       solid('crown',x,.13+size*.46,z,(width||size)*.50,size*.48,(width||size)*.45,tint,seed);
       return;
     }
-    solid('trunk',x,size*.33,z,size*.046,size*.65,size*.046,'#786348');
+    solid('trunk',x,base+size*.33,z,size*.041,size*.67,size*.041,birch?'#eee8cd':'#786348');
+    if(birch)for(const level of [.09,.18,.31,.39]){
+      solid('trunk',x,base+size*level,z,size*.044,.09,size*.044,'#6d6655',level*5);
+    }
     if (conifer) {
-      solid('fir',x,size*.50,z,w*.31,size*.65,w*.31,tint,seed);
-      solid('fir',x,size*.76,z,w*.23,size*.54,w*.23,'#557457',seed+.3);
+      solid('fir',x,base+size*.50,z,w*.31,size*.65,w*.31,tint,seed);
+      solid('fir',x,base+size*.76,z,w*.23,size*.54,w*.23,'#557457',seed+.3);
     } else {
-      solid('crown',x,size*.76,z,w*.32,size*.26,w*.32,tint,seed);
+      solid('crown',x,base+size*.76,z,w*.32,size*(birch?.33:.26),w*.32,tint,seed);
       for(let j=0;j<4;j++){
         const angle=seed*1.8+j*Math.PI*.5,dx=Math.cos(angle)*w*.205,dz=Math.sin(angle)*w*.185;
-        const h=size*(.55+.035*((seed+j)%3));
-        if(j<2)beam([x,size*.30,z],[x+dx,h,z+dz],size*.049,'#886a51');
-        solid('crown',x+dx,h,z+dz,w*.25,size*.225,w*.235,palette[(seed+(j===1?1:0))%palette.length],angle);
+        const h=base+size*(.55+.035*((seed+j)%3));
+        if(j<2)beam([x,base+size*.30,z],[x+dx,h,z+dz],size*.041,birch?'#d7ceb2':'#886a51');
+        solid('crown',x+dx,h,z+dz,w*.25,size*(birch?.29:.225),w*.235,palette[(seed+(j===1?1:0))%palette.length],angle);
       }
     }
   }
@@ -159,7 +162,12 @@ export function buildVillage(scene, {world, plots}, houses, assignments=new Map(
     box((west+east)/2,.106,walkZ,p.width,.12,1.66,'#dfd7c9');
     for(let x=west+.8;x<east;x+=2.8)box(x,.17,walkZ,.042,.012,1.61,'#bebfba');
     if(Math.abs(treeX-gateX)>4.8&&!nearWalk){
-      tree(treeX,vergeZ,4.7+p.id%3*.45,p.id,false,3.8+p.id%2*.5,p.id%7===2);
+      if(street===63){
+        const fir=p.col%3!==1;
+        tree(treeX,vergeZ,5.6+p.id%3*.43,p.id,fir,fir?3.7:3.35,false,0,!fir);
+      }else{
+        tree(treeX,vergeZ,4.15+p.id%3*.32,p.id,false,4+p.id%2*.45,(p.col+p.row)%3===1);
+      }
       solid('roll',treeX,.105,vergeZ,.68,.10,.68,'#a8926a');
     }
     if(p.id!==16 && yard?.driveway!==false)connect(p.gate,street);
@@ -298,7 +306,7 @@ function promenade({triangle,box,solid,tree,beam},life){
         if(side>0&&Math.abs(x-center)<24.5||flank>0&&Math.abs(x-52)<5)continue;
         if(flank===side && Math.abs(x-center)<12)continue;
         const z=axis+flank*5.45,seed=i+(flank+1)*3;
-        tree(x,z,5.6+(i%3)*.65,seed,false,4.9+i%2*.8,(i===2||i===8)&&flank===side);
+        tree(x,z,5.6+(i%3)*.65,seed,false,4.6+i%2*.55,(i===2||i===8)&&flank===side,0,i%3===0);
         if(i%2===1){
           const bedX=x+3.1;
           oval(bedX,z,3.6,1.35,.105,'#879968');

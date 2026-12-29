@@ -11,6 +11,7 @@ export const residentialBounds = new Map([
 
 // При общей перевыгрузке меняем версию одновременно для обзора, приближения и миниатюр.
 export function modelVersion(id,kind){
+  if(id===3&&(kind==='yard'||kind==='close-yard'))return 'bike1';
   if(id===22)return 'ars22b';
   if(id===1||id===15||id===35)return 'dec29a';
   if(id===11||id===18||id===21)return 'dec28a';

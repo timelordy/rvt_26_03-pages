@@ -1,13 +1,13 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {createLife} from './village-life.js?v=ars22';
-import {buildVillage} from './village-model.js?v=ars22b';
-import {createField} from './village-field.js?v=life1';
-import {createVillageFocus} from './village-focus.js?v=life1';
-import {finishHouseSurface} from './village-surfaces.js?v=skyglass1';
-import {createCloseViews} from './village-close.js?v=ars22b';
+import {createLife} from './village-life.js?v=lights1';
+import {buildVillage} from './village-model.js?v=lights1';
+import {createField} from './village-field.js?v=lights1';
+import {createVillageFocus} from './village-focus.js?v=lights1';
+import {finishHouseSurface} from './village-surfaces.js?v=lights1';
+import {createCloseViews} from './village-close.js?v=lights1';
 import {yards} from './yard-layouts.js?v=ars22';
 import {modelStatus} from './model-status.js?v=ars22';
-import {modelAnchors,residentialBounds,modelVersion} from './revit-models.js?v=ars22b';
+import {modelAnchors,residentialBounds,modelVersion} from './revit-models.js?v=lights1';
 
 function finishMaterials(root,kind){
   const seen=new Set();
@@ -77,7 +77,7 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   const meshes=buildVillage(scene,{...data,plots},houses,assignments,gardens,life);
   life.populate();
   const fitField=createField(scene);
-  const focus=createVillageFocus(renderer,data.world);
+  const focus=createVillageFocus(renderer,data.world,houses,life.lamps);
   const outline=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:'#25756c',side:T.DoubleSide}));
   scene.add(outline);
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,1700);
@@ -150,23 +150,29 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
       lastTick=now;life.update(elapsed);
     }
     schedule();
-    if(!dirty&&!flight){focus.render(scene,camera);return;}
+    if(!dirty&&!flight){focus.render(scene,camera,life.evening);return;}
     dirty=false;
     if(flight){
-      const t=Math.min(1,(now-flight.start)/320),ease=t*t*(3-2*t);
+      const t=T.MathUtils.clamp((now-flight.start)/flight.duration,0,1),ease=t*t*(3-2*t);
       const target=flight.from.clone().lerp(flight.to,ease);
-      moveTo(target,flight.initialZoom*Math.pow(flight.zoom/flight.initialZoom,ease));
+      const angle=flight.yaw+flight.turn*ease;
+      const tilt=T.MathUtils.lerp(flight.tilt,flight.endTilt,ease);
+      const direction=new T.Vector3(Math.sin(angle),Math.tan(tilt),Math.cos(angle)).normalize();
+      moveTo(target,flight.initialZoom*Math.pow(flight.zoom/flight.initialZoom,ease),direction);
       if(t>=1)flight=null;
     }
     fitField(camera,controls.target);
     const width=host.clientWidth,height=host.clientHeight;
     if(!flight)closeViews.update(camera,width,height);
-    focus.render(scene,camera);
+    focus.render(scene,camera,life.evening);
     host.classList.toggle('vm-close',width*camera.zoom/(camera.right-camera.left)>=6);
     const detail=T.MathUtils.clamp((camera.zoom-1)/.8,0,1);
     const distant=camera.zoom<.85, occupied=[];
+    const isolated=selectedLabel&&camera.zoom>2&&
+      targets.get(Number(selectedLabel.element.dataset.plotNumber)).containsPoint(controls.target);
     const order=distant && selectedLabel ? [selectedLabel,...labels.filter(label=>label!==selectedLabel)] : labels;
     for(const {element,overview,gate} of order){
+      if(isolated&&element!==selectedLabel.element){element.hidden=true;continue;}
       projected.lerpVectors(overview,gate,detail).project(camera);
       const x=(projected.x+1)*width/2,y=(1-projected.y)*height/2;
       element.hidden=x<8||x>width-8||y<8||y>height-8;
@@ -200,8 +206,8 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   }
   const resizer=new ResizeObserver(size);
   resizer.observe(host);size();
-  function moveTo(target,zoom) {
-    const offset=camera.position.clone().sub(controls.target);
+  function moveTo(target,zoom,direction) {
+    const offset=direction?direction.clone().multiplyScalar(480):camera.position.clone().sub(controls.target);
     controls.target.copy(target);
     camera.position.copy(target).add(offset);
     camera.zoom=T.MathUtils.clamp(zoom,controls.minZoom,controls.maxZoom);
@@ -209,20 +215,32 @@ export function mountVillage(host, numbers, data, houses, assignments, gardens, 
   }
   function frameTarget(id,animate){
     const box=targets.get(id),target=box.getCenter(new T.Vector3()),span=box.getSize(new T.Vector3());
-    camera.updateMatrixWorld();
-    const extent=axis=>{
-      const v=new T.Vector3().setFromMatrixColumn(camera.matrixWorld,axis);
-      return Math.abs(v.x)*span.x+Math.abs(v.y)*span.y+Math.abs(v.z)*span.z;
-    };
+    const p=plots.find(plot=>plot.id===id);
+    const [a,b]=p.gate,side=a[0]===b[0];
+    const front=side?Math.sign(a[0]-target.x):p.inwardSign;
+    // Смотрим со стороны въезда чуть сбоку, чтобы была видна глубина дома.
+    const direction=side?new T.Vector3(front,.59,.42):new T.Vector3(.39,.59,front);
+    // Въезд сбоку или за деревьями. У 11-го со стороны улицы глухой торец.
+    if([10,11,18,35,39].includes(id))direction.x=-.52;
+    if(id===11)direction.z=1;
+    if(!houses.has(id))direction.copy(homeDirection);
+    direction.normalize();
+    const right=new T.Vector3(direction.z,0,-direction.x).normalize();
+    const up=direction.clone().cross(right);
+    const extent=v=>Math.abs(v.x)*span.x+Math.abs(v.y)*span.y+Math.abs(v.z)*span.z;
     const width=camera.right-camera.left,height=camera.top-camera.bottom;
     // Оставляем запас, чтобы углы корпуса помещались и при последующем вращении.
-    const zoom=T.MathUtils.clamp(Math.min(width*.80/extent(0),height*.75/extent(1),
+    const zoom=T.MathUtils.clamp(Math.min(width*.80/extent(right),height*.75/extent(up),
       width*.91/Math.hypot(span.x,span.z),height*.85/span.length()),controls.minZoom,controls.maxZoom);
     framedId=id;
     if(animate && !motionPreference.matches){
-      flight={start:performance.now(),from:controls.target.clone(),to:target,initialZoom:camera.zoom,zoom};
+      const initial=camera.position.clone().sub(controls.target).normalize();
+      const yaw=Math.atan2(initial.x,initial.z);
+      const turn=T.MathUtils.euclideanModulo(Math.atan2(direction.x,direction.z)-yaw+Math.PI,2*Math.PI)-Math.PI;
+      flight={start:performance.now(),from:controls.target.clone(),to:target,initialZoom:camera.zoom,zoom,
+        yaw,turn,tilt:Math.asin(initial.y),endTilt:Math.asin(direction.y),duration:660+100*Math.abs(turn)};
       redraw();
-    }else{flight=null;moveTo(target,zoom);}
+    }else{flight=null;moveTo(target,zoom,direction);}
   }
   function select(id,focus=false){
     const p=data.plots.find(plot=>plot.id===id);

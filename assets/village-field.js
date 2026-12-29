@@ -64,12 +64,31 @@ const fieldFunctions=`
   }
 `;
 
+// Края гряд плавно сходят к нулю до дороги, русла ручья и границ застройки.
+const ridges=[
+  [35,-93,70,53,19],[109,-88,79,44,13],[232,-160,99,42,18],[309,-59,52,19,7],
+  [-87,163,31,61,14],[-104,257,42,74,21],[340,80,19,57,9],
+  [229,314,79,58,18],[316,309,62,47,12],[196,394,106,65,21],
+  [40,294,57,42,9],[478,87,46,74,12]
+];
+function elevation(x,z){
+  let y=0;
+  for(const [cx,cz,w,d,h] of ridges){
+    const u=(x-cx)/w,v=(z-cz)/d;
+    const r=u*u+v*v+.16*u*v;
+    if(r<1)y+=h*(1-r)**2;
+  }
+  return y;
+}
+
 export function createField(scene){
-  const geometry=new T.BufferGeometry();
-  const position=new T.Float32BufferAttribute(new Float32Array(12),3);
-  geometry.setAttribute('position',position);
-  geometry.setAttribute('normal',new T.Float32BufferAttribute([0,1,0,0,1,0,0,1,0,0,1,0],3));
-  geometry.setIndex([0,1,2,0,2,3]);
+  const cols=138,rows=126,step=6;
+  const geometry=new T.PlaneGeometry(cols*step,rows*step,cols,rows).rotateX(-Math.PI/2);
+  geometry.translate(156,-.025,120);
+  const position=geometry.getAttribute('position');
+  for(let i=0;i<position.count;i++)
+    position.setY(i,elevation(position.getX(i),position.getZ(i))-.025);
+  geometry.computeVertexNormals();
   const material=new T.MeshStandardMaterial({roughness:1});
   material.onBeforeCompile=shader=>{
     shader.vertexShader='varying vec2 fieldXZ;\n'+shader.vertexShader.replace('#include <begin_vertex>',
@@ -91,11 +110,18 @@ export function createField(scene){
     const far=distance*2+128;
     if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix();}
     camera.updateMatrixWorld();
-    corners.forEach(([x,y],i)=>{
+    // Растягиваем только крайние плоские ячейки, чтобы за кадром не было обрыва.
+    let x0=-258,x1=570,z0=-258,z1=498;
+    for(const [x,y] of corners){
       point.set(x*1.005,y*1.005,0).unproject(camera);
       point.addScaledVector(direction,(groundY-point.y)/direction.y);
-      position.setXYZ(i,point.x,groundY,point.z);
-    });
+      x0=Math.min(x0,point.x);x1=Math.max(x1,point.x);
+      z0=Math.min(z0,point.z);z1=Math.max(z1,point.z);
+    }
+    const last=rows*(cols+1);
+    if(position.getX(0)===x0&&position.getX(cols)===x1&&position.getZ(0)===z0&&position.getZ(last)===z1)return;
+    for(let i=0;i<=last;i+=cols+1){position.setX(i,x0);position.setX(i+cols,x1);}
+    for(let i=0;i<=cols;i++){position.setZ(i,z0);position.setZ(i+last,z1);}
     position.needsUpdate=true;
   };
 }
@@ -109,6 +135,20 @@ export function countrysideDetails({tree,roll}){
   }
   for(const [x,z] of [[364,64],[378,66],[392,68],[373,83],[393,85],[406,102]]){
     roll(x,z,.25);
+  }
+  // Посадки оставляют просветы у дорог, мельницы и теплиц.
+  for(const [x0,z0,dx,dz,count] of [
+    [-16,-43,5.4,-.78,34],[89,-30,4.7,-.34,14],[274,-52,4.8,-.52,17],
+    [-65,97,-.41,5.1,29],[326,24,.47,5.1,24],[175,258,5.7,.58,29],
+    [1,257,4.9,.45,15],[293,277,4.1,.64,15],[412,92,3.8,.82,13]
+  ]){
+    for(let i=0;i<count;i++){
+      const seed=i+Math.abs(x0);
+      if(seed%13===4)continue;
+      const x=x0+i*dx+1.6*Math.sin(seed*3.48),z=z0+i*dz+2.35*Math.cos(seed*1.74);
+      const h=4.8+1.4*Math.cos(seed*1.24)+1.85*(seed%3);
+      tree(x,z,h,seed,seed%5===1,4.8+.45*(seed%4),false,elevation(x,z)-.13);
+    }
   }
   tree(330,178,5.8,1,false,5.7);
   tree(337,181,4.5,2,false,4.3);

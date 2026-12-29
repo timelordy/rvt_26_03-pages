@@ -131,10 +131,43 @@ export function buildCommons({box,solid,tree,beam,triangle},life){
   }
   bed(-3.4,68.43,11);bed(.91,57.95,3);bed(-10.48,57.95,3);lamp(2.9,68.43);lamp(-12.9,57.6);
   for(const dx of [-13,-7,1,6])tree(dx,72.45+Math.cos(dx),4.97,dx+18,false,4.75,dx===1);
-  buildLandscape({box,solid,beam,triangle,tree,disc,lamp});
+  // За порталом — низкая изгородь и две группы елей, не заходящие на обочину.
+  for(const x of [-14,-10,-6,-2,2,6]){
+    tree(x,49.12+.6*Math.sin(x),5.4+.68*Math.cos(x),x+17,true,3.8);
+    tree(x,52.17,1.3,x+18,false,3.5);
+  }
+  for(const s of [-1,1]){
+    const z=63+s*4.68;
+    box(-6,2.38,z,1.28,.19,1.28,cream);
+    for(let i=0;i<5;i++)box(-6,2.75+i*.45,z,.83,.08,.83,'#d7ad72');
+    beam([-6,4.47,z],[-6,5.25,z-s*.92],.23,pine);
+  }
+  // Восточная стела развернута к подъезду с шоссе. За знаком остается остановка.
+  const angle=.70,side=Math.sin(angle),along=Math.cos(angle);
+  const marker=(u,h,d=0)=>[319+u*along+d*side,h,161-u*side+d*along];
+  const slab=(u,h,w,height,depth,c,d=0)=>solid('box',...marker(u,h,d),w,height,depth,c,angle);
+  slab(0,.27,12.5,.51,2.5,'#c9b494');
+  slab(0,.64,11.8,.26,1.8,cream);
+  slab(0,2.47,11,3.6,.88,pine);
+  slab(0,4.36,11.7,.22,1.23,timber);
+  for(const u of [-5.28,5.28]){
+    slab(u,2.5,.64,3.68,1.04,'#d69253');
+    slab(u,4.33,.81,.29,1.22,cream);
+  }
+  for(const s of [-1,1])life.sign('Соседи',...marker(0,2.52,s*.46),9.35,2.86,angle+(s>0?0:Math.PI));
+  for(let i=-6;i<=6;i++){
+    const [x,,z]=marker(i,.26,1.52);
+    tree(x,z,.92,9+i,false,1.44);
+    solid('crown',x,.93,z,.35,.25,.35,i%3?rose:sun,i);
+  }
+  for(const u of [-7,7]){
+    const [x,,z]=marker(u,0);
+    lamp(x,z);tree(x-2.7,z-2.2,5.3,12+u,true,3.6);
+  }
+  buildLandscape({box,solid,beam,triangle,tree,disc,lamp,gazebo});
 }
 
-function buildLandscape({box,solid,beam,triangle,tree,disc,lamp}){
+function buildLandscape({box,solid,beam,triangle,tree,disc,lamp,gazebo}){
   // Берег из колец с общим неровным контуром. У дальней кромки пруд сливается с ручьем.
   function contour(a,r,y){
     const t=1+.08*Math.sin(a*3)+.04*Math.sin(a*7);
@@ -154,23 +187,60 @@ function buildLandscape({box,solid,beam,triangle,tree,disc,lamp}){
       const p=contour(a,inner,.09),q=contour(b,inner,.09),r=contour(b,outer,.09),s=contour(a,outer,.09);
       triangle(p,q,s,tint);triangle(s,q,r,tint);
     }
-    const [x,,z]=contour(a,1.12,0);
-    if(x<-31||Math.abs(z-118)<4)continue;
-    if(i%4===0)tree(x,z,4.2+i%5,i,i%3===0&&i%7!==0,4.2,i%7===0);
+    const waterside=i<16||i>=49;
+    const [x,,z]=contour(a,waterside?1.19:1.12,0);
+    if(x<-31||Math.abs(z-118)<4||i===50||i===51)continue;
+    if(i%4===0&&i!==12&&i!==4)tree(x,z,4.2+i%5,i,i%3===0&&i%7!==0,4.2,i%7===0);
     if(i%3===0){
-      const [u,,v]=contour(a,.99,0);
-      solid('crown',u,.26,v,1.17,.71,.83,i%2?'#9caa93':'#d6ceae',a);
-      for(let j=0;j<7;j++)solid('fir',u+Math.sin(j)*1.25,.78,v+Math.cos(j)*1.26,.24,1.4+j%3*.38,.24,'#7a9f56');
+      const [u,,v]=contour(a,waterside?.858:.99,0);
+      solid('crown',u,.21,v,.82,.39,.66,i%2?'#9caa93':'#d6ceae',a);
+      for(let j=0;j<10;j++){
+        const dx=u+Math.sin(j*3.1)*.92,dz=v+Math.cos(j*2.35)*.7,h=.76+.54*Math.sin(j*1.52);
+        solid('fir',dx,.12+h*.5,dz,.143,h,.141,'#78964c');
+        if(j%3===0){
+          disc(dx,.62,dz,.027,1.12,'#719155');
+          disc(dx,1.18,dz,.069,.29,'#905b33');
+        }
+      }
     }
   }
+  // Настил повторяет изгиб берега. На стыке с причалом сквозной проход к воде.
+  const deck=(u,r,y)=>contour(u*Math.PI/32,r,y);
+  const panel=(a,b,c,d,color)=>{triangle(a,b,d,color);triangle(d,b,c,color);};
+  for(let j=-52;j<56;j++){
+    const u=j/4,v=u+.25;
+    const left=deck(u,.93,.436),right=deck(u,1.053,.436);
+    const end=deck(v,.93,.436),edge=deck(v,1.053,.436);
+    panel(left,right,edge,end,['#daac7c','#dbad79','#c99465','#d69e68'][(j+52)%4]);
+    panel(left,end,deck(v,.93,.19),deck(u,.93,.19),timber);
+    panel(right,edge,deck(v,1.053,.19),deck(u,1.053,.19),'#b57f59');
+    if(j%4||u>=-5&&u<=-3)continue;
+    const [x,,z]=deck(u,.947,0);
+    disc(x,.72,z,.108,1.34,timber);
+    disc(x,1.39,z,.121,.11,cream);
+    if(u!==-6&&u!==13)beam(deck(u,.947,1.22),deck(u+1,.947,1.22),.083,cream);
+  }
+  const [gx,,gz]=deck(-14,.997,0);
+  gazebo(gx,gz);
+  for(const u of [-9,2,7,12]){
+    const a=deck(u-.54,1.066,.89),b=deck(u+.54,1.066,.89);
+    const x=(a[0]+b[0])/2,z=(a[2]+b[2])/2,angle=-Math.atan2(b[2]-a[2],b[0]-a[0]);
+    solid('box',x,.318,z,3.5,.23,1.79,'#c6915d',angle);
+    solid('box',x,.89,z,2.44,.15,.57,timber,angle);
+    solid('box',x+Math.cos(u*Math.PI/32)*.27,1.17,z+Math.sin(u*Math.PI/32)*.27,2.44,.42,.09,timber,angle);
+    for(const s of [-.86,.86])disc(x+s*Math.cos(angle),.65,z-s*Math.sin(angle),.088,.45,iron);
+    const [lx,,lz]=deck(u+1.12,1.083,0);
+    lamp(lx,lz);
+  }
   box(4.32,.128,118,6.2,.09,4.18,'#e0c495');
-  for(let i=0;i<27;i++)box(1.43-i*.49,.395,118,.464,.35,i<20?3.88:7.8,i%2?'#ca9361':'#dba673');
+  for(let i=0;i<27;i++)box(1.43-i*.49,.282,118,.481,.328,i<20?3.88:7.8,i%2?'#ca9361':'#dba673');
   for(const s of [-1,1]){
-    for(const x of [1,-3,-7,-11]){
+    for(const x of [-4,-7,-11]){
       const z=118+s*(x===-11?3.72:1.88);
       disc(x,.58,z,.17,1.2,timber);disc(x,1.19,z,.18,.12,cream);
-      if(x>-7)beam([x,1.03,z],[x-4,1.03,z],.086,cream);
+      if(x===-4)beam([x,1.03,z],[x-3,1.03,z],.086,cream);
     }
+    box(1.98-s*.186,.246+s*.055,118,.37,.118,3.86,'#d9aa77');
   }
   lamp(3.55,115.34);lamp(3.55,120.66);
   for(let i=0;i<15;i++){
@@ -204,16 +274,4 @@ function buildLandscape({box,solid,beam,triangle,tree,disc,lamp}){
   }
   for(let i=0;i<6;i++)for(let j=0;j<4;j++)tree(196+5.74*i,-13-j*5.49,4+(i+j)%3*.49,i+j,false,4.3,j===1);
   for(let i=0;i<14;i++)tree(237+i*4.76,-38+2*Math.cos(i),5+i%4,i,true);
-  for(const [x,z,rx,rz,h] of [[41,-94,85,40,16],[138,-69,59,39,12],[302,-55,38,19,9],
-    [-87,163,32,55,14],[233,312,72,48,13],[332,293,45,38,8],[345,97,24,52,10]]){
-    const point=(j,k)=>{
-      const a=j*Math.PI/12,r=k/6;
-      return [x+rx*r*Math.cos(a),-.07+h*(1-r*r)**2,z+rz*r*Math.sin(a)];
-    };
-    for(let i=0;i<24;i++)for(let k=1;k<=6;k++){
-      const c=['#afc977','#a8c976','#a0c573','#99bf6b','#91bb6a','#8db668'][k-1];
-      triangle(point(i,k-1),point(i+1,k),point(i,k),c);
-      if(k>1)triangle(point(i,k-1),point(i+1,k-1),point(i+1,k),c);
-    }
-  }
 }
