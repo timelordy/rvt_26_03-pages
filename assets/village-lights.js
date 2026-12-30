@@ -1,5 +1,5 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {modelStatus} from './model-status.js?v=ars22';
+import {modelStatus} from './model-status.js?v=dec30a';
 
 // Центры стекол из Revit относительно начала модели. Только уличные светильники.
 const fixtures=new Map([[4,[

@@ -1,5 +1,5 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {modelVersion} from './revit-models.js?v=stef26b';
+import {modelVersion} from './revit-models.js?v=dec30a';
 import {closeModels} from './close-models.js?v=ars22';
 
 function release(root){
