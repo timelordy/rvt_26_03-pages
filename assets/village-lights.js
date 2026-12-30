@@ -1,5 +1,5 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
-import {modelStatus} from './model-status.js?v=dec30a';
+import {modelStatus} from './model-status.js?v=dec30b';
 
 // Центры стекол из Revit относительно начала модели. Только уличные светильники.
 const fixtures=new Map([[4,[
@@ -15,6 +15,9 @@ const fixtures=new Map([[4,[
   [-5.505,2.427,9.066],[-2.161,2.427,9.066],[-0.035,2.427,9.138],[3.304,2.427,9.138],
   [-6.166,2.427,0.304],[-6.166,2.427,4.604],[-0.12,2.427,-4.238],[6.166,2.427,-0.695],
   [6.166,2.427,1.572]
+]],[15,[
+  [6.876,3.202,-6.415],[9.076,3.202,-6.415],[11.536,3.202,-6.415],
+  [6.876,3.202,-3.415],[9.076,3.202,-3.415],[11.536,3.202,-3.415]
 ]]]);
 
 // Один проход по небольшим областям экрана вокруг фонарей. Глубина отсекает дальние поверхности.
@@ -27,15 +30,18 @@ export function gardenLights(houses,streetLamps,depthMap,projectionInverse,camer
   }
   const material=new T.ShaderMaterial({
     transparent:true,depthWrite:false,depthTest:false,
-    uniforms:{depthMap,projectionInverse,cameraWorld,evening,view:{value:null},projection:{value:null}},
+    uniforms:{depthMap,projectionInverse,cameraWorld,evening,streetCount:{value:streetLamps.length},view:{value:null},projection:{value:null}},
     vertexShader:`
       uniform mat4 view,projection;
+      uniform int streetCount;
       varying vec3 center;
       varying vec2 uvScreen,offset;
-      varying float range;
+      varying float range,poolRadius;
       void main(){
         center=instanceMatrix[3].xyz;
-        range=center.y>3.?8.25:(center.y>1.6?3.15:2.08);
+        // Во дворе высокие фонари стоят ближе друг к другу, чем на улице.
+        poolRadius=gl_InstanceID<streetCount?5.4:2.6;
+        range=center.y>3.?poolRadius+2.85:(center.y>1.6?3.15:2.08);
         offset=position.xy*2.*range;
         vec4 p=view*vec4(center,1.);
         p.xy+=offset;
@@ -49,7 +55,7 @@ export function gardenLights(houses,streetLamps,depthMap,projectionInverse,camer
       uniform float evening;
       varying vec3 center;
       varying vec2 uvScreen,offset;
-      varying float range;
+      varying float range,poolRadius;
       void main(){
         float z=texture2D(depthMap,uvScreen).r;
         vec3 p=(cameraWorld*projectionInverse*vec4(uvScreen*2.-1.,z*2.-1.,1.)).xyz;
@@ -58,7 +64,7 @@ export function gardenLights(houses,streetLamps,depthMap,projectionInverse,camer
         float beam=1.-smoothstep(.05,range,d);
         float light=beam*beam*(1.-smoothstep(-.1,.64,delta.y)*.87);
         if(center.y>3.){
-          float pool=1.-smoothstep(0.,5.4,length(delta.xz));
+          float pool=1.-smoothstep(0.,poolRadius,length(delta.xz));
           light=pool*pool*smoothstep(.15,2.4,-delta.y)*.84+beam*.19;
         }
         float radius=length(offset);

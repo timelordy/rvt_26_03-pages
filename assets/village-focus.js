@@ -1,6 +1,6 @@
 import * as T from './vendor/three-orbit-0.180.js?v=roads1';
 
-import {gardenLights} from './village-lights.js?v=dec30a';
+import {gardenLights} from './village-lights.js?v=dec30b';
 
 // Глубина кадра позволяет восстановить координаты даже у выступающих крыш и крон.
 export function createVillageFocus(renderer,world,houses,streetLamps){
